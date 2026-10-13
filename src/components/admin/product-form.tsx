@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { ImageUploader } from '@/components/admin/image-uploader';
 
 export type ProductFormInitial = {
   id?: string;
@@ -174,15 +175,12 @@ export function ProductForm({ initial }: { initial: ProductFormInitial }) {
         </div>
       </div>
 
-      <div className="space-y-2">
-        <Label>Image URL</Label>
-        <Input
-          type="url"
-          value={values.image_url}
-          onChange={(e) => set('image_url', e.target.value)}
-          placeholder="https://…"
-        />
-      </div>
+           <ImageUploader
+            label="Product image"
+            value={values.image_url}
+            onChange={(url) => set('image_url', url)}
+            folder="products"
+          />
 
       <div className="space-y-2">
         <Label>Today's pick order (leave empty to hide from Today's Menu)</Label>
