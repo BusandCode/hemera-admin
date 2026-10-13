@@ -68,7 +68,7 @@ export async function POST(
         user_id: userId,
         sender: 'agent',
         body: text,
-        agent_name: admin!.full_name,
+        agent_name: 'Ada',
       })
       .select()
       .single();

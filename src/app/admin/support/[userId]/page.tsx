@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Send } from 'lucide-react';
 import { useConversation, useSendMessage } from '@/lib/queries/support';
@@ -119,7 +120,22 @@ export default function SupportConversationPage() {
                     {m.agent_name}
                   </p>
                 )}
-                <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                {m.image_path && (
+                  <Image
+                    src={
+                      process.env.NEXT_PUBLIC_SUPABASE_URL +
+                      '/storage/v1/object/public/admin-media/' +
+                      m.image_path
+                    }
+                    alt="attachment"
+                    width={220}
+                    height={220}
+                    className="mb-2 rounded-lg object-cover"
+                  />
+                )}
+                {m.body && (
+                  <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                )}
                 <p
                   className={
                     m.sender === 'agent'
