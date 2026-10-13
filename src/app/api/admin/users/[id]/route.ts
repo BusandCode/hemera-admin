@@ -1,0 +1,91 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { adminClient, getRequestAdmin, requireAdminOrThrow } from '@/lib/auth-server';
+
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const admin = await getRequestAdmin();
+    requireAdminOrThrow(admin);
+
+    const { id } = await params;
+    const db = adminClient();
+
+    const [profileResult, authUserResult] = await Promise.all([
+      db
+        .from('profiles')
+        .select('id, full_name, phone, gender, photo_url, created_at')
+        .eq('id', id)
+        .maybeSingle(),
+      db.auth.admin.getUserById(id),
+    ]);
+
+    if (profileResult.error) {
+      return NextResponse.json({ error: profileResult.error.message }, { status: 500 });
+    }
+    if (!profileResult.data) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    const profile = profileResult.data;
+
+    const [walletResult, addressesResult, ordersResult, paymentsResult] = await Promise.all([
+      db.from('wallets').select('balance_kobo').eq('user_id', id).maybeSingle(),
+      db
+        .from('addresses')
+        .select('id, label, full_address, details, state, lga, is_default')
+        .eq('user_id', id)
+        .order('is_default', { ascending: false }),
+      db
+        .from('orders')
+        .select('id, order_type, status, total_kobo, metadata, created_at')
+        .eq('user_id', id)
+        .order('created_at', { ascending: false })
+        .limit(20),
+      db
+        .from('wallet_transactions')
+        .select('id, tx_ref, title, amount_kobo, status, purpose, created_at')
+        .eq('user_id', id)
+        .order('created_at', { ascending: false })
+        .limit(20),
+    ]);
+
+    const authData = (authUserResult as any)?.data?.user;
+    const banned =
+      !!authData?.banned_until && new Date(authData.banned_until).getTime() > Date.now();
+
+    const addresses = addressesResult.data ?? [];
+    const defaultAddr = addresses.find((a: any) => a.is_default);
+
+    return NextResponse.json({
+      user: {
+        id: profile.id,
+        full_name: profile.full_name,
+        email: authData?.email ?? null,
+        phone: profile.phone,
+        gender: profile.gender,
+        photo_url: profile.photo_url,
+        state: defaultAddr?.state ?? null,
+        lga: defaultAddr?.lga ?? null,
+        wallet_balance_kobo: Number(walletResult.data?.balance_kobo ?? 0),
+        status: banned ? 'suspended' : 'active',
+        created_at: profile.created_at,
+      },
+      addresses,
+      recent_orders: (ordersResult.data ?? []).map((o: any) => ({
+        id: o.id,
+        order_type: o.order_type,
+        status: o.status,
+        total_kobo: Number(o.total_kobo ?? 0),
+        ref: o.metadata?.ref ?? null,
+        created_at: o.created_at,
+      })),
+      recent_payments: paymentsResult.data ?? [],
+    });
+  } catch (err) {
+    if (err instanceof Response) return err;
+    console.error('[user detail]', err);
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
+  }
+}
