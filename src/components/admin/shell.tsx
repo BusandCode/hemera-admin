@@ -22,6 +22,7 @@ import {
   Settings,
   Menu,
   X,
+  UserX,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { createClient } from '@/lib/supabase/client';
@@ -45,6 +46,7 @@ type NavItem = {
 const NAV: NavItem[] = [
   { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
   { label: 'Users', href: '/admin/users', icon: Users, scope: 'admin' },
+  { label: 'Suspended Accounts', href: '/admin/suspended-accounts', icon: UserX, scope: 'admin' },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, scope: 'admin' },
   { label: 'E-Wash Subscribers', href: '/admin/subscribers', icon: Repeat, scope: 'ewash' },
   { label: 'E-Plan Orders', href: '/admin/eplan', icon: Gift, scope: 'eplan' },
