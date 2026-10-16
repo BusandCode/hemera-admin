@@ -13,8 +13,14 @@ export async function GET(
     const { userId } = await params;
     const db = adminClient();
 
-    const [{ data: profile }, authResult, { data: messages, error }] = await Promise.all([
+    const [
+      { data: profile },
+      { data: vendor },
+      authResult,
+      { data: messages, error },
+    ] = await Promise.all([
       db.from('profiles').select('full_name, phone').eq('id', userId).maybeSingle(),
+      db.from('vendors').select('business_name').eq('user_id', userId).maybeSingle(),
       db.auth.admin.getUserById(userId),
       db
         .from('support_messages')
@@ -28,9 +34,10 @@ export async function GET(
     return NextResponse.json({
       user: {
         id: userId,
-        full_name: profile?.full_name ?? null,
+        full_name: vendor?.business_name ?? profile?.full_name ?? null,
         email: (authResult as any)?.data?.user?.email ?? null,
         phone: profile?.phone ?? null,
+        is_vendor: !!vendor,
       },
       messages: messages ?? [],
     });

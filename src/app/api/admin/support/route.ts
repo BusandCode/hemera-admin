@@ -11,7 +11,6 @@ export async function GET(request: NextRequest) {
 
     const db = adminClient();
 
-    // Grab the full message history (paginate here later if it gets big)
     const { data: messages, error } = await db
       .from('support_messages')
       .select('id, user_id, sender, body, agent_name, created_at')
@@ -54,13 +53,17 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ rows: [], total: 0, awaiting_count: 0 });
     }
 
-    const [{ data: profiles }, authResult] = await Promise.all([
+    const [{ data: profiles }, { data: vendors }, authResult] = await Promise.all([
       db.from('profiles').select('id, full_name').in('id', userIds),
+      db.from('vendors').select('user_id, business_name').in('user_id', userIds),
       db.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     ]);
 
     const profileMap = new Map<string, string | null>(
       (profiles ?? []).map((p: any) => [p.id, p.full_name ?? null]),
+    );
+    const vendorMap = new Map<string, string | null>(
+      (vendors ?? []).map((v: any) => [v.user_id, v.business_name ?? null]),
     );
     const authList: any[] = (authResult as any)?.data?.users ?? [];
     const authMap = new Map<string, string | null>();
@@ -68,8 +71,9 @@ export async function GET(request: NextRequest) {
 
     let rows = Array.from(byUser.values()).map((c) => ({
       ...c,
-      user_name: profileMap.get(c.user_id) ?? null,
+      user_name: vendorMap.get(c.user_id) ?? profileMap.get(c.user_id) ?? null,
       user_email: authMap.get(c.user_id) ?? null,
+      is_vendor: vendorMap.get(c.user_id) !== null && vendorMap.get(c.user_id) !== undefined,
     }));
 
     if (search) {

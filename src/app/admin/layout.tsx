@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { Loader2Icon } from 'lucide-react';
 import { AdminShell } from '@/components/admin/shell';
 
 export default function AdminLayout({
@@ -16,7 +17,11 @@ export default function AdminLayout({
 function AdminShellFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F6F6F4]">
-      <div className="text-sm text-neutral-500">Loading dashboard…</div>
+      <Loader2Icon
+        className="size-12 animate-spin text-neutral-500"
+        aria-label="Loading dashboard"
+        role="status"
+      />
     </div>
   );
 }
