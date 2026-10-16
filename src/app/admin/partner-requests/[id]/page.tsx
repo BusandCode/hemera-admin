@@ -85,7 +85,7 @@ export default function VendorApplicationDetailPage() {
         className="inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-neutral-900"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to applications
+        Back to requests
       </Link>
 
       <div className="rounded-xl border border-neutral-200 bg-white p-6">

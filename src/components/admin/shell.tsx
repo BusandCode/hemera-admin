@@ -54,7 +54,7 @@ const NAV: NavItem[] = [
   { label: 'Withdrawals', href: '/admin/withdrawals', icon: Wallet, scope: 'finance' },
   { label: 'Laundry Partners', href: '/admin/partners/laundry', icon: Store, scope: 'ewash' },
   { label: 'Vendors', href: '/admin/partners/vendors', icon: Store, scope: 'food' },
-  { label: 'Vendor Requests', href: '/admin/partner-requests', icon: Store, scope: 'vendors' },
+  { label: 'Partner Requests', href: '/admin/partner-requests', icon: Store, scope: 'vendors' },
   { label: 'Products', href: '/admin/products', icon: Package, scope: 'food' },
   { label: 'Support Chat', href: '/admin/support', icon: MessageSquare, scope: 'support' },
   { label: 'Notifications', href: '/admin/notifications', icon: Bell, scope: 'notifications' },

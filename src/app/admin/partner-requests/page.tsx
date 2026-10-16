@@ -36,7 +36,7 @@ export default function PartnerRequestsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-neutral-900">Vendor Requests</h1>
+        <h1 className="text-2xl font-semibold text-neutral-900">Partner Requests</h1>
         <p className="mt-1 text-sm text-neutral-500">
           {total} {total === 1 ? 'application' : 'applications'} · {totals.review} under review
         </p>
