@@ -1,13 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { PartnersList } from '@/components/admin/partners-list';
-
-export default function VendorsPage() {
-  return (
-    <PartnersList
-      type="echop"
-      title="Vendors"
-      subtitle="E-Chop food partners"
-    />
-  );
+// Old URL. Food partners are now "E-Chop".
+export default function VendorsRedirect() {
+  redirect('/admin/partners/echop');
 }

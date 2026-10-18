@@ -1,92 +1,99 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { VENDOR_COLUMNS, hasScope, scopeFor, type VendorRow } from '@/lib/admin/vendors';
 
+// E-Wash partners (type=ewash) and E-Chop partners (type=echop), from `vendors`.
+// Only approved partners are listed here (status active or suspended);
+// pending and rejected ones live under Partner requests.
 export async function GET(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
-    // Food scope reads echop, ewash scope reads ewash. Superadmin reads either.
     const { searchParams } = new URL(request.url);
-    const type = (searchParams.get('type') ?? 'echop') as 'echop' | 'ewash';
+    const type = (searchParams.get('type') === 'ewash' ? 'ewash' : 'echop') as 'echop' | 'ewash';
 
-    const neededScope = type === 'echop' ? 'food' : 'ewash';
-    if (
-      !admin ||
-      (admin.role !== 'superadmin' && !admin.scopes.includes(neededScope))
-    ) {
-      return NextResponse.json(
-        { error: `Missing scope: ${neededScope}` },
-        { status: 403 },
-      );
+    const neededScope = scopeFor(type);
+    if (!hasScope(admin, neededScope)) {
+      return NextResponse.json({ error: `Missing scope: ${neededScope}` }, { status: 403 });
     }
 
     const search = (searchParams.get('search') ?? '').trim();
-    const status = (searchParams.get('status') ?? 'all') as
-      | 'all'
-      | 'active'
-      | 'suspended';
+    const status = (searchParams.get('status') ?? 'all') as 'all' | 'active' | 'suspended';
 
     const db = adminClient();
 
-    let query = db
-      .from('partners')
-      .select(
-        'id, name, type, tagline, cuisine, address, state, lga, image_url, logo_url, rating, eta_minutes, open_now, is_active, review_count, hours',
-      )
-      .eq('type', type);
+    let query = db.from('vendors').select(VENDOR_COLUMNS).eq('category', type);
+    if (status === 'active') query = query.eq('status', 'active');
+    else if (status === 'suspended') query = query.eq('status', 'suspended');
+    else query = query.in('status', ['active', 'suspended']);
 
-    if (status === 'active') query = query.eq('is_active', true);
-    if (status === 'suspended') query = query.eq('is_active', false);
+    if (search) query = query.ilike('business_name', `%${search}%`);
+    query = query.order('business_name', { ascending: true });
 
-    if (search) query = query.ilike('name', `%${search}%`);
-
-    query = query.order('name', { ascending: true });
-
-    const { data: partners, error } = await query;
+    const { data, error } = await query;
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-    const rows = (partners ?? []) as any[];
-    const partnerIds = rows.map((p) => p.id);
+    const vendors = (data ?? []) as VendorRow[];
+    const vendorIds = vendors.map((v) => v.id);
 
-    // Menu item counts
-    const itemCountMap = new Map<string, number>();
-    if (partnerIds.length > 0) {
-      const { data: items } = await db
-        .from('menu_items')
-        .select('partner_id')
-        .in('partner_id', partnerIds);
-      for (const it of (items ?? []) as any[]) {
-        itemCountMap.set(it.partner_id, (itemCountMap.get(it.partner_id) ?? 0) + 1);
+    // E-Chop partners: store + product count from the partner app's stores/products.
+    const storeByVendor = new Map<string, any>();
+    const productCount = new Map<string, number>();
+    if (type === 'echop' && vendorIds.length > 0) {
+      const { data: stores } = await db
+        .from('stores')
+        .select('id, vendor_id, name, description, hours, status, logo_url')
+        .in('vendor_id', vendorIds);
+      for (const s of (stores ?? []) as any[]) storeByVendor.set(s.vendor_id, s);
+
+      const storeIds = (stores ?? []).map((s: any) => s.id);
+      if (storeIds.length > 0) {
+        const { data: products } = await db
+          .from('products')
+          .select('store_id')
+          .in('store_id', storeIds);
+        for (const p of (products ?? []) as any[]) {
+          productCount.set(p.store_id, (productCount.get(p.store_id) ?? 0) + 1);
+        }
       }
     }
 
-    const enriched = rows.map((p) => ({
-      id: p.id,
-      name: p.name,
-      type: p.type,
-      tagline: p.tagline,
-      cuisine: p.cuisine,
-      address: p.address,
-      state: p.state,
-      lga: p.lga,
-      image_url: p.image_url,
-      logo_url: p.logo_url,
-      rating: Number(p.rating ?? 0),
-      eta_minutes: p.eta_minutes ?? 0,
-      open_now: !!p.open_now,
-      is_active: p.is_active !== false,
-      review_count: p.review_count ?? 0,
-      hours: p.hours,
-      menu_item_count: itemCountMap.get(p.id) ?? 0,
-    }));
+    const rows = vendors.map((v) => {
+      const store = storeByVendor.get(v.id);
+      return {
+        id: v.id,
+        name: v.business_name,
+        type: v.category,
+        status: v.status,
+        tagline: store?.description ?? null,
+        cuisine: null,
+        address: v.address || null,
+        state: v.state || null,
+        lga: v.lga || null,
+        phone: v.business_phone || null,
+        email: v.business_email || null,
+        image_url: store?.logo_url ?? v.logo_url ?? null,
+        logo_url: v.logo_url ?? store?.logo_url ?? null,
+        rating: 0,
+        eta_minutes: 0,
+        open_now: !!v.accepting_orders,
+        is_active: v.status === 'active',
+        review_count: 0,
+        hours: store?.hours ?? null,
+        store_status: store?.status ?? null,
+        menu_item_count: store ? productCount.get(store.id) ?? 0 : 0,
+        approved_at: v.approved_at,
+        created_at: v.created_at,
+      };
+    });
 
     const totals = {
-      total: enriched.length,
-      active: enriched.filter((p) => p.is_active).length,
-      suspended: enriched.filter((p) => !p.is_active).length,
-      open_now: enriched.filter((p) => p.open_now).length,
+      total: rows.length,
+      active: rows.filter((p) => p.is_active).length,
+      suspended: rows.filter((p) => !p.is_active).length,
+      open_now: rows.filter((p) => p.is_active && p.open_now).length,
     };
 
-    return NextResponse.json({ rows: enriched, total: enriched.length, totals });
+    return NextResponse.json({ rows, total: rows.length, totals });
   } catch (err) {
     if (err instanceof Response) return err;
     console.error('[partners list]', err);

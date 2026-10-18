@@ -1,42 +1,58 @@
 'use client';
 
+// Partner requests, read from the `vendors` table via /api/admin/vendor-applications.
+// (File name kept so existing imports keep working.)
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-export type VendorApplicationRow = {
+export type PartnerRequestStatus = 'review' | 'approved' | 'rejected';
+
+export type VendorApplication = {
   id: string;
   type: 'echop' | 'ewash';
+  store_name: string;
   applicant_name: string;
   email: string | null;
   phone: string | null;
-  store_name: string;
-  store_description: string | null;
   address: string | null;
   state: string | null;
   lga: string | null;
-  status: 'review' | 'approved' | 'rejected';
-  rejection_reason: string | null;
-  approved_partner_id: string | null;
+  store_description: string | null;
+  status: PartnerRequestStatus;
+  vendor_status: 'pending' | 'active' | 'suspended' | 'rejected';
   reviewed_at: string | null;
+  approved_partner_id: string | null;
+  rejection_reason: string | null;
   created_at: string;
 };
 
-export type VendorApplicationsListResponse = {
-  rows: VendorApplicationRow[];
-  total: number;
-  totals: {
-    review: number;
-    approved: number;
-    rejected: number;
-  };
-};
-
-export function useVendorApplications(params: {
+type ListParams = {
   page: number;
   pageSize: number;
   search: string;
-  status: 'all' | 'review' | 'approved' | 'rejected';
+  status: 'all' | PartnerRequestStatus;
   type: 'all' | 'echop' | 'ewash';
-}) {
+};
+
+type ListResponse = {
+  rows: VendorApplication[];
+  total: number;
+  totals: { review: number; approved: number; rejected: number };
+};
+
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((body as any)?.error ?? `Request failed (${res.status})`);
+  return body as T;
+}
+
+const BASE = '/api/admin/vendor-applications';
+
+export function useVendorApplications(params: ListParams) {
   const qs = new URLSearchParams({
     page: String(params.page),
     pageSize: String(params.pageSize),
@@ -44,77 +60,38 @@ export function useVendorApplications(params: {
     status: params.status,
     type: params.type,
   });
-
-  return useQuery<VendorApplicationsListResponse>({
-    queryKey: ['admin', 'vendor-applications', params],
-    queryFn: async () => {
-      const res = await fetch(`/api/admin/vendor-applications?${qs.toString()}`, {
-        cache: 'no-store',
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `Failed to load applications (${res.status})`);
-      }
-      return res.json();
-    },
-    staleTime: 15_000,
+  return useQuery({
+    queryKey: ['partner-requests', params],
+    queryFn: () => api<ListResponse>(`${BASE}?${qs.toString()}`),
   });
 }
 
 export function useVendorApplication(id: string | undefined) {
-  return useQuery<{ application: VendorApplicationRow }>({
-    queryKey: ['admin', 'vendor-application', id],
+  return useQuery({
+    queryKey: ['partner-request', id],
+    queryFn: () => api<{ application: VendorApplication }>(`${BASE}/${id}`),
     enabled: !!id,
-    queryFn: async () => {
-      const res = await fetch(`/api/admin/vendor-applications/${id}`, {
-        cache: 'no-store',
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `Failed to load application (${res.status})`);
-      }
-      return res.json();
-    },
   });
 }
 
 export function useVendorApplicationActions(id: string) {
   const qc = useQueryClient();
+  // Approving/rejecting changes requests, partner lists and dashboard counts.
+  const refresh = () => qc.invalidateQueries();
 
   const approve = useMutation({
-    mutationFn: async () => {
-      const res = await fetch(`/api/admin/vendor-applications/${id}/approve`, {
-        method: 'POST',
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `Approve failed (${res.status})`);
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'vendor-application', id] });
-      qc.invalidateQueries({ queryKey: ['admin', 'vendor-applications'] });
-    },
+    mutationFn: () =>
+      api<{ ok: true; partner_id: string }>(`${BASE}/${id}/approve`, { method: 'POST' }),
+    onSuccess: refresh,
   });
 
   const reject = useMutation({
-    mutationFn: async (reason: string) => {
-      const res = await fetch(`/api/admin/vendor-applications/${id}/reject`, {
+    mutationFn: (reason: string) =>
+      api<{ ok: true }>(`${BASE}/${id}/reject`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ reason }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `Reject failed (${res.status})`);
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'vendor-application', id] });
-      qc.invalidateQueries({ queryKey: ['admin', 'vendor-applications'] });
-    },
+      }),
+    onSuccess: refresh,
   });
 
   return { approve, reject };

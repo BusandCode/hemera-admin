@@ -82,7 +82,7 @@ export default function PartnerRequestsPage() {
                   : 'whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100'
               }
             >
-              {t === 'all' ? 'All types' : t === 'echop' ? 'E-Chop' : 'E-Wash'}
+              {t === 'all' ? 'All' : t === 'echop' ? 'E-Chop' : 'E-Wash'}
             </button>
           ))}
         </div>
@@ -91,7 +91,7 @@ export default function PartnerRequestsPage() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
         <Input
-          placeholder="Search by store, applicant or email"
+          placeholder="Search by business name, email or phone"
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -105,7 +105,7 @@ export default function PartnerRequestsPage() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-left text-xs font-medium uppercase tracking-wider text-neutral-500">
-              <th className="px-4 py-3">Store</th>
+              <th className="px-4 py-3">Business</th>
               <th className="px-4 py-3">Applicant</th>
               <th className="px-4 py-3">Type</th>
               <th className="px-4 py-3">Location</th>

@@ -83,9 +83,10 @@ export default function AuditPage() {
           <option value="eplan">E-Plan</option>
           <option value="promo_code">Promo code</option>
           <option value="notification_campaign">Campaign</option>
-          <option value="vendor_application">Vendor application</option>
+          <option value="vendor">Partner (approve, reject, suspend)</option>
+          <option value="vendor_application">Partner request (old)</option>
           <option value="menu_item">Menu item</option>
-          <option value="partner">Partner</option>
+          <option value="partner">Partner (old)</option>
           <option value="support_message">Support message</option>
         </select>
       </div>

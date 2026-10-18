@@ -1,13 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { PartnersList } from '@/components/admin/partners-list';
-
-export default function LaundryPartnersPage() {
-  return (
-    <PartnersList
-      type="ewash"
-      title="Laundry Partners"
-      subtitle="E-Wash laundry service providers"
-    />
-  );
+// Old URL. Laundry partners are now "E-Wash".
+export default function LaundryRedirect() {
+  redirect('/admin/partners/ewash');
 }

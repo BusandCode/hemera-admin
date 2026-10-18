@@ -38,16 +38,17 @@ export async function GET() {
         .from('withdrawal_requests')
         .select('id', { count: 'exact', head: true })
         .eq('status', 'pending'),
+      // E-Wash / E-Chop partners: approved rows in `vendors`
       db
-        .from('partners')
+        .from('vendors')
         .select('id', { count: 'exact', head: true })
-        .eq('type', 'ewash')
-        .eq('is_active', true),
+        .eq('category', 'ewash')
+        .eq('status', 'active'),
       db
-        .from('partners')
+        .from('vendors')
         .select('id', { count: 'exact', head: true })
-        .eq('type', 'echop')
-        .eq('is_active', true),
+        .eq('category', 'echop')
+        .eq('status', 'active'),
       db
         .from('eplan_plans')
         .select('id', { count: 'exact', head: true })

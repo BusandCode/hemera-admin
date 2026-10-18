@@ -1,47 +1,68 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin } from '@/lib/auth-server';
 import { writeAudit } from '@/lib/admin/audit';
+import { canReview, partnerLabel } from '@/lib/admin/vendors';
 
+// Approve = vendors.status 'pending' → 'active'.
+// Database triggers on `vendors` then send the in-app notification and the
+// approval email (vendor-lifecycle-email). Nothing else to do here.
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'vendors');
+    if (!admin) return NextResponse.json({ error: 'Not authorized' }, { status: 401 });
 
     const { id } = await params;
     const db = adminClient();
 
-    const { data, error } = await db.rpc('admin_approve_vendor_application', {
-      p_application_id: id,
-      p_admin_id: admin!.id,
-    });
+    const { data: v, error: fetchError } = await db
+      .from('vendors')
+      .select('id, business_name, category, status')
+      .eq('id', id)
+      .maybeSingle();
 
-    if (error) {
-      const msg = error.message ?? '';
-      if (msg.includes('application_not_found')) {
-        return NextResponse.json({ error: 'Application not found' }, { status: 404 });
-      }
-      if (msg.includes('application_not_in_review')) {
-        return NextResponse.json({ error: 'Application is not under review' }, { status: 400 });
-      }
-      if (msg.includes('already_approved')) {
-        return NextResponse.json({ error: 'Application is already approved' }, { status: 400 });
-      }
-      return NextResponse.json({ error: msg }, { status: 500 });
+    if (fetchError) return NextResponse.json({ error: fetchError.message }, { status: 500 });
+    if (!v) return NextResponse.json({ error: 'Application not found' }, { status: 404 });
+
+    if (!canReview(admin, v.category)) {
+      return NextResponse.json({ error: 'Missing scope: vendors' }, { status: 403 });
+    }
+    if (v.status !== 'pending') {
+      return NextResponse.json(
+        { error: `This application is already ${v.status}.` },
+        { status: 409 },
+      );
+    }
+
+    const { data: updated, error } = await db
+      .from('vendors')
+      .update({
+        status: 'active',
+        approved_at: new Date().toISOString(),
+        rejection_reason: null,
+      })
+      .eq('id', id)
+      .eq('status', 'pending') // no double approval if two admins click at once
+      .select('id')
+      .maybeSingle();
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!updated) {
+      return NextResponse.json({ error: 'This application was already reviewed.' }, { status: 409 });
     }
 
     await writeAudit({
-      admin: admin!,
-      action: 'vendor_application.approve',
-      targetType: 'vendor_application',
+      admin,
+      action: 'partner.approve',
+      targetType: 'vendor',
       targetId: id,
-      meta: (data ?? {}) as Record<string, unknown>,
+      meta: { business_name: v.business_name, category: v.category, kind: partnerLabel(v.category) },
       request,
     });
 
-    return NextResponse.json({ ok: true, ...(data as object) });
+    return NextResponse.json({ ok: true, partner_id: id });
   } catch (err) {
     if (err instanceof Response) return err;
     console.error('[vendor application approve]', err);

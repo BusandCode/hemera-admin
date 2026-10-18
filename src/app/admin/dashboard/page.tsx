@@ -68,13 +68,13 @@ export default function DashboardPage() {
           icon={Store}
           label="E-Wash partners"
           value={stats ? String(stats.ewash_partners) : '—'}
-          href="/admin/partners/laundry"
+          href="/admin/partners/ewash"
         />
         <MiniStat
           icon={Store}
-          label="E-Chop vendors"
+          label="E-Chop partners"
           value={stats ? String(stats.echop_partners) : '—'}
-          href="/admin/partners/vendors"
+          href="/admin/partners/echop"
         />
         <MiniStat
           icon={Gift}

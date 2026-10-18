@@ -38,14 +38,17 @@ export default function VendorApplicationDetailPage() {
     const ok = await confirmDialog({
       title: `Approve "${a.store_name}"?`,
       description:
-        'This creates a live partner account. The applicant will appear in the Vendors or Laundry Partners list.',
+        a.type === 'echop'
+          ? 'They can sign in to Hemera Business, set up their store and start taking E-Chop orders. They will get an email and an in-app notification.'
+          : 'They can sign in to Hemera Business and start taking E-Wash orders. They will get an email and an in-app notification.',
       confirmLabel: 'Approve',
     });
     if (!ok) return;
     setActionError('');
     try {
       const result = await actions.approve.mutateAsync();
-      toast.success(`Approved. Partner id: ${result.partner_id}`);
+      toast.success(`${a.store_name} approved. Now under ${a.type === 'echop' ? 'E-Chop' : 'E-Wash'}.`);
+      void result;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Approve failed.';
       setActionError(msg);
@@ -61,7 +64,7 @@ export default function VendorApplicationDetailPage() {
     }
     const ok = await confirmDialog({
       title: 'Reject this application?',
-      description: 'The applicant will be notified with your reason.',
+      description: 'The applicant gets an in-app notification. Your reason is saved on their account.',
       confirmLabel: 'Reject',
       destructive: true,
     });
@@ -98,7 +101,7 @@ export default function VendorApplicationDetailPage() {
               <StatusPill status={a.status} />
             </div>
             <p className="mt-1 text-sm text-neutral-500">
-              {a.type === 'echop' ? 'E-Chop vendor' : 'E-Wash laundry partner'} ·
+              {a.type === 'echop' ? 'E-Chop partner' : 'E-Wash partner'} ·
               submitted {formatDate(a.created_at)}
             </p>
           </div>
@@ -113,11 +116,16 @@ export default function VendorApplicationDetailPage() {
             {a.state && a.lga ? `${a.lga}, ${a.state}` : '—'}
           </Field>
           {a.reviewed_at && (
-            <Field label="Reviewed">{formatDate(a.reviewed_at)}</Field>
+            <Field label="Approved">{formatDate(a.reviewed_at)}</Field>
           )}
           {a.approved_partner_id && (
-            <Field label="Partner id">
-              <span className="font-mono text-xs">{a.approved_partner_id}</span>
+            <Field label="Partner">
+              <Link
+                href={`/admin/partners/${a.type}/${a.approved_partner_id}`}
+                className="text-[#E23A2E] hover:underline"
+              >
+                {a.vendor_status === 'suspended' ? 'View (suspended)' : 'View partner'}
+              </Link>
             </Field>
           )}
           {a.rejection_reason && (
