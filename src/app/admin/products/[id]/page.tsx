@@ -38,12 +38,10 @@ export default function ProductDetailPage() {
         <div>
           <h1 className="text-2xl font-semibold text-neutral-900">{product.name}</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            {product.partner_name ?? '—'} · {product.category_title ?? 'No category'}
+            {product.store_name ?? '—'} · {product.category ?? 'No category'}
           </p>
         </div>
-        {!editing && (
-          <Button onClick={() => setEditing(true)}>Edit product</Button>
-        )}
+        {!editing && <Button onClick={() => setEditing(true)}>Edit product</Button>}
       </div>
 
       {editing ? (
@@ -51,18 +49,16 @@ export default function ProductDetailPage() {
           <ProductForm
             initial={{
               id: product.id,
-              partner_id: product.partner_id,
-              category_id: product.category_id,
+              store_id: product.store_id,
               name: product.name,
               description: product.description ?? '',
+              category: product.category ?? '',
               price: product.price,
-              rating: product.rating,
-              eta_minutes: product.eta_minutes,
+              in_stock: product.in_stock,
               image_url: product.image_url ?? '',
-              is_popular: product.is_popular,
-              is_available: product.is_available,
-              todays_pick_order: product.todays_pick_order,
+              eta_minutes: product.eta_minutes,
             }}
+            onSaved={() => setEditing(false)}
           />
         </div>
       ) : (
@@ -75,22 +71,21 @@ export default function ProductDetailPage() {
             />
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-sm">
+          <div className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Price">{formatNaira(product.price * 100)}</Field>
-            <Field label="Rating">{product.rating}</Field>
-            <Field label="ETA">{product.eta_minutes ?? '—'} min</Field>
-            <Field label="Available">{product.is_available ? 'Yes' : 'No'}</Field>
-            <Field label="Popular">{product.is_popular ? 'Yes' : 'No'}</Field>
-            <Field label="Today's pick order">
-              {product.todays_pick_order ?? '—'}
+            <Field label="Preparation time">
+              {product.eta_minutes ? `${product.eta_minutes} min` : '—'}
             </Field>
+            <Field label="In stock">
+              {product.in_stock ? 'Yes' : 'No · hidden from customers'}
+            </Field>
+            <Field label="Store">{product.store_name ?? '—'}</Field>
+            <Field label="Category">{product.category ?? '—'}</Field>
           </div>
 
           {product.description && (
             <div className="mt-4 border-t border-neutral-100 pt-4">
-              <p className="text-xs uppercase tracking-wider text-neutral-500">
-                Description
-              </p>
+              <p className="text-xs uppercase tracking-wider text-neutral-500">Description</p>
               <p className="mt-1 text-sm text-neutral-900">{product.description}</p>
             </div>
           )}

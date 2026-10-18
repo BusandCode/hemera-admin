@@ -3,24 +3,35 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useUsersList } from '@/lib/queries/users';
+import { useUsersWithRoles, type UserRoleFilter } from '@/lib/queries/users-roles';
+import { RoleBadges } from '@/components/admin/role-badges';
 import { formatNaira, formatDate } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 const PAGE_SIZE = 25;
 
+const ROLE_TABS: { key: UserRoleFilter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'customer', label: 'Customers' },
+  { key: 'partner', label: 'Partners' },
+  { key: 'admin', label: 'Admins' },
+];
+
 export default function UsersPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'all' | 'active' | 'suspended'>('all');
+  const [role, setRole] = useState<UserRoleFilter>('all');
 
-  const { data, isLoading, error } = useUsersList({
+  const { data, isLoading, error } = useUsersWithRoles({
     page,
     pageSize: PAGE_SIZE,
     search,
     status,
+    role,
   });
+  const counts = data?.counts;
 
   const rows = data?.rows ?? [];
   const total = data?.total ?? 0;
@@ -35,6 +46,26 @@ export default function UsersPage() {
             {total} {total === 1 ? 'user' : 'users'} on Hemera
           </p>
         </div>
+      </div>
+
+      <div className="flex gap-1 overflow-x-auto rounded-lg border border-neutral-200 bg-white p-1">
+        {ROLE_TABS.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => {
+              setRole(t.key);
+              setPage(1);
+            }}
+            className={
+              role === t.key
+                ? 'whitespace-nowrap rounded-md bg-[#E23A2E] px-3 py-1.5 text-xs font-medium text-white'
+                : 'whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100'
+            }
+          >
+            {t.label}
+            {counts ? <span className="ml-1 opacity-70">{counts[t.key] ?? 0}</span> : null}
+          </button>
+        ))}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -76,6 +107,7 @@ export default function UsersPage() {
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-left text-xs font-medium uppercase tracking-wider text-neutral-500">
               <th className="px-4 py-3">Name</th>
+              <th className="px-4 py-3">Role</th>
               <th className="px-4 py-3">Contact</th>
               <th className="px-4 py-3">Location</th>
               <th className="px-4 py-3 text-right">Wallet</th>
@@ -86,21 +118,21 @@ export default function UsersPage() {
           <tbody>
             {isLoading && (
               <tr>
-                <td colSpan={6} className="px-4 py-12 text-center text-neutral-500">
+                <td colSpan={7} className="px-4 py-12 text-center text-neutral-500">
                   Loading…
                 </td>
               </tr>
             )}
             {error && (
               <tr>
-                <td colSpan={6} className="px-4 py-12 text-center text-red-600">
+                <td colSpan={7} className="px-4 py-12 text-center text-red-600">
                   {(error as Error).message}
                 </td>
               </tr>
             )}
             {!isLoading && !error && rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-12 text-center text-neutral-500">
+                <td colSpan={7} className="px-4 py-12 text-center text-neutral-500">
                   No users match your filters.
                 </td>
               </tr>
@@ -122,11 +154,16 @@ export default function UsersPage() {
                   </div>
                 </td>
                 <td className="px-4 py-3">
+                  <RoleBadges roles={u.roles} />
+                </td>
+                <td className="px-4 py-3">
                   <div className="text-neutral-900">{u.email ?? '—'}</div>
                   <div className="text-xs text-neutral-500">{u.phone ?? '—'}</div>
                 </td>
                 <td className="px-4 py-3 text-neutral-700">
-                  {u.lga && u.state ? `${u.lga}, ${u.state}` : '—'}
+                  {u.lga && u.state ? `${u.lga}, ${u.state}` : u.state || u.lga || (
+                    <span className="text-xs text-neutral-400">No address saved</span>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right font-medium text-neutral-900">
                   {formatNaira(u.wallet_balance_kobo)}

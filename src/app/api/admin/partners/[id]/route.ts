@@ -59,8 +59,9 @@ export async function GET(
       v.category === 'echop'
         ? db
             .from('stores')
-            .select('id, name, description, address, hours, status, logo_url')
+            .select('id, name, description, address, hours, status, logo_url, cover_url, cuisines, price_level, rejection_reason, submitted_at, reviewed_at')
             .eq('vendor_id', v.id)
+            .is('deleted_at', null)
             .maybeSingle()
         : Promise.resolve({ data: null }),
     ]);
@@ -151,6 +152,9 @@ export async function GET(
             hours: store.hours,
             status: store.status,
             logo_url: store.logo_url,
+            rejection_reason: store.rejection_reason ?? null,
+            submitted_at: store.submitted_at ?? null,
+            reviewed_at: store.reviewed_at ?? null,
           }
         : null,
       products: products.map((p) => ({

@@ -10,6 +10,7 @@ import { confirmDialog } from '@/lib/confirm';
 import { formatDate, formatNaira } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { StatusPill } from '@/components/admin/vendor-partners-list';
+import { FullRecord } from '@/components/admin/full-record';
 
 // Laid out like the Hemera Business app: Home → Orders → Earnings → Store/Services → Profile.
 const TABS = ['overview', 'orders', 'earnings', 'store', 'profile'] as const;
@@ -32,6 +33,8 @@ export default function PartnerDetailPage() {
   const { data, isLoading, error } = usePartnerDetail(params?.id);
   const actions = usePartnerDetailActions(params?.id ?? '');
   const [tab, setTab] = useState<Tab>('overview');
+  const [rejecting, setRejecting] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
 
   if (isLoading) return <div className="text-sm text-neutral-500">Loading…</div>;
   if (error || !data)
@@ -124,11 +127,53 @@ export default function PartnerDetailPage() {
     await run(() => actions.setPayoutStatus.mutateAsync({ payoutId, status }), copy.done);
   }
 
+  async function reviewStore(action: 'approve' | 'reject' | 'suspend') {
+    if (action === 'reject' && rejectReason.trim().length < 3) {
+      toast.error('Give the partner a reason (at least 3 characters).');
+      return;
+    }
+    const copy = {
+      approve: {
+        title: `Approve ${store?.name ?? 'this store'}?`,
+        description: 'It becomes visible to customers, and the partner can add products and receive orders. They get a notification.',
+        label: 'Approve store',
+        done: 'Store approved',
+      },
+      reject: {
+        title: 'Reject this store?',
+        description: 'The partner sees your reason and can edit and resubmit the store.',
+        label: 'Reject store',
+        done: 'Store rejected',
+      },
+      suspend: {
+        title: 'Suspend this store?',
+        description: 'It is hidden from customers and cannot take orders until you approve it again.',
+        label: 'Suspend store',
+        done: 'Store suspended',
+      },
+    }[action];
+    const ok = await confirmDialog({
+      title: copy.title,
+      description: copy.description,
+      confirmLabel: copy.label,
+      destructive: action !== 'approve',
+    });
+    if (!ok) return;
+    try {
+      await actions.reviewStore.mutateAsync({ action, reason: action === 'reject' ? rejectReason.trim() : undefined });
+      toast.success(copy.done);
+      setRejecting(false);
+      setRejectReason('');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Something went wrong.');
+    }
+  }
+
   const tabLabel: Record<Tab, string> = {
     overview: 'Home',
     orders: `Orders (${stats.total})`,
     earnings: 'Earnings',
-    store: isEchop ? 'Store & menu' : 'Services',
+    store: isEchop ? (store?.status === 'pending' ? 'Store & menu •' : 'Store & menu') : 'Services',
     profile: 'Profile',
   };
 
@@ -227,6 +272,17 @@ export default function PartnerDetailPage() {
           ))}
         </div>
       </div>
+
+      {isEchop && store?.status === 'pending' && tab !== 'store' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <p className="text-sm text-amber-800">
+            <strong>{store.name}</strong> is waiting for store review.
+          </p>
+          <Button size="sm" variant="outline" onClick={() => setTab('store')}>
+            Review store
+          </Button>
+        </div>
+      )}
 
       {tab === 'overview' && (
         <div className="space-y-6">
@@ -350,15 +406,106 @@ export default function PartnerDetailPage() {
                 This partner hasn&apos;t created their store yet.
               </p>
             ) : (
+              <>
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-neutral-50 p-4">
+                <div>
+                  <StoreStatusPill status={store.status ?? 'pending'} />
+                  <p className="mt-2 text-xs text-neutral-500">
+                    {store.submitted_at ? `Submitted ${formatDate(store.submitted_at)}` : ''}
+                    {store.reviewed_at ? ` · Reviewed ${formatDate(store.reviewed_at)}` : ''}
+                  </p>
+                  {store.status === 'rejected' && store.rejection_reason && (
+                    <p className="mt-2 text-sm text-red-700">Reason given: {store.rejection_reason}</p>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {store.status !== 'approved' && (
+                    <Button
+                      size="sm"
+                      className="bg-emerald-600 text-white hover:bg-emerald-700"
+                      onClick={() => reviewStore('approve')}
+                      disabled={actions.reviewStore.isPending}
+                    >
+                      Approve store
+                    </Button>
+                  )}
+                  {(store.status === 'pending' || store.status === 'approved') && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-red-200 text-red-700 hover:bg-red-50"
+                      onClick={() => setRejecting((v) => !v)}
+                      disabled={actions.reviewStore.isPending}
+                    >
+                      Reject
+                    </Button>
+                  )}
+                  {store.status === 'approved' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => reviewStore('suspend')}
+                      disabled={actions.reviewStore.isPending}
+                    >
+                      Suspend
+                    </Button>
+                  )}
+                </div>
+                {rejecting && (
+                  <div className="w-full">
+                    <textarea
+                      className="mt-1 w-full rounded-lg border border-red-200 bg-white p-2 text-sm"
+                      rows={3}
+                      placeholder="What should the partner fix? They will see this."
+                      value={rejectReason}
+                      onChange={(e) => setRejectReason(e.target.value)}
+                    />
+                    <div className="mt-2 flex gap-2">
+                      <Button
+                        size="sm"
+                        className="bg-red-600 text-white hover:bg-red-700"
+                        onClick={() => reviewStore('reject')}
+                        disabled={actions.reviewStore.isPending}
+                      >
+                        Confirm rejection
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => { setRejecting(false); setRejectReason(''); }}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="mb-4">
+                <p className="mb-2 text-xs uppercase tracking-wider text-neutral-500">Cover photo</p>
+                {store.cover_url ? (
+                  <img
+                    src={store.cover_url}
+                    alt={`${store.name ?? 'Store'} cover`}
+                    className="h-44 w-full max-w-xl rounded-xl object-cover"
+                  />
+                ) : (
+                  <p className="text-sm text-neutral-500">
+                    No cover photo yet. Customers see the first product photo instead.
+                  </p>
+                )}
+              </div>
               <div className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 <Field label="Store name">{store.name ?? '—'}</Field>
-                <Field label="Status">
-                  <span className="capitalize">{store.status ?? '—'}</span>
-                </Field>
                 <Field label="Hours">{store.hours ?? '—'}</Field>
                 <Field label="Address">{store.address ?? '—'}</Field>
+                <Field label="Cuisine">{(store.cuisines ?? []).join(' · ') || '—'}</Field>
+                <Field label="Price range">{store.price_level ?? '—'}</Field>
+                <Field label="Logo">
+                  {store.logo_url ? (
+                    <img src={store.logo_url} alt="" className="mt-1 h-12 w-12 rounded-full object-cover" />
+                  ) : (
+                    '—'
+                  )}
+                </Field>
                 {store.description && <Field label="Description">{store.description}</Field>}
               </div>
+              </>
             )}
           </Card>
           <Card title={`Menu (${products.length})`}>
@@ -403,6 +550,19 @@ export default function PartnerDetailPage() {
             )}
           </div>
         </Card>
+      )}
+
+      {tab === 'profile' && partner.user_id && (
+        <div className="space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-500">Full record</h2>
+            <p className="text-xs text-neutral-500">
+              Everything saved for this partner&apos;s account: business, store, bank accounts, payouts, products,
+              orders, and their customer-app data if they also order.
+            </p>
+          </div>
+          <FullRecord userId={partner.user_id} />
+        </div>
       )}
     </div>
   );
@@ -514,6 +674,19 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <p className="text-xs uppercase tracking-wider text-neutral-500">{label}</p>
       <p className="mt-1 text-neutral-900">{children}</p>
     </div>
+  );
+}
+
+function StoreStatusPill({ status }: { status: string }) {
+  const map: Record<string, { label: string; cls: string }> = {
+    pending: { label: 'Awaiting review', cls: 'bg-amber-50 text-amber-700 ring-amber-200' },
+    approved: { label: 'Approved', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+    rejected: { label: 'Rejected', cls: 'bg-red-50 text-red-700 ring-red-200' },
+    suspended: { label: 'Suspended', cls: 'bg-red-50 text-red-700 ring-red-200' },
+  };
+  const m = map[status] ?? { label: status, cls: 'bg-neutral-100 text-neutral-600 ring-neutral-200' };
+  return (
+    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${m.cls}`}>{m.label}</span>
   );
 }
 

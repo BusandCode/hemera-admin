@@ -1,21 +1,24 @@
 import { NextResponse } from 'next/server';
 import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { FOOD_CATEGORIES } from '@/lib/admin/food-categories';
 
+// Choices for the product form: E-Chop stores (not deleted) and the food categories.
 export async function GET() {
   try {
     const admin = await getRequestAdmin();
     requireScopeOrThrow(admin, 'food');
 
     const db = adminClient();
-
-    const [{ data: partners }, { data: categories }] = await Promise.all([
-      db.from('partners').select('id, name, type').eq('type', 'echop').order('name'),
-      db.from('menu_categories').select('id, title, partner_id').order('title'),
-    ]);
+    const { data: stores, error } = await db
+      .from('stores')
+      .select('id, name, status')
+      .is('deleted_at', null)
+      .order('name');
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     return NextResponse.json({
-      partners: partners ?? [],
-      categories: categories ?? [],
+      stores: stores ?? [],
+      categories: FOOD_CATEGORIES,
     });
   } catch (err) {
     if (err instanceof Response) return err;

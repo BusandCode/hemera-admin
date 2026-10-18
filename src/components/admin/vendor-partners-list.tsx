@@ -43,7 +43,11 @@ export function VendorPartnersList({ type }: { type: PartnerType }) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Partners" value={totals.total} />
         <Stat label="Active" value={totals.active} tone="emerald" />
-        <Stat label="Accepting orders" value={totals.open_now} tone="emerald" />
+        {isEchop ? (
+          <Stat label="Stores to review" value={totals.stores_pending ?? 0} tone="amber" />
+        ) : (
+          <Stat label="Accepting orders" value={totals.open_now} tone="emerald" />
+        )}
         <Stat label="Suspended" value={totals.suspended} tone="red" />
       </div>
 
@@ -131,7 +135,17 @@ export function VendorPartnersList({ type }: { type: PartnerType }) {
                   <td className="px-4 py-3 text-neutral-700">
                     {p.store_status ? (
                       <>
-                        <span className="capitalize">{p.store_status}</span>
+                        <span
+                          className={
+                            p.store_status === 'pending'
+                              ? 'font-medium text-amber-700'
+                              : p.store_status === 'approved'
+                                ? 'text-emerald-700'
+                                : 'capitalize text-red-700'
+                          }
+                        >
+                          {p.store_status === 'pending' ? 'Awaiting review' : p.store_status === 'approved' ? 'Approved' : p.store_status}
+                        </span>
                         <span className="text-xs text-neutral-500"> · {p.menu_item_count} items</span>
                       </>
                     ) : (
@@ -184,10 +198,16 @@ function Stat({
 }: {
   label: string;
   value: number;
-  tone?: 'emerald' | 'red';
+  tone?: 'emerald' | 'red' | 'amber';
 }) {
   const color =
-    tone === 'emerald' ? 'text-emerald-700' : tone === 'red' ? 'text-red-700' : 'text-neutral-900';
+    tone === 'emerald'
+      ? 'text-emerald-700'
+      : tone === 'red'
+        ? 'text-red-700'
+        : tone === 'amber'
+          ? 'text-amber-700'
+          : 'text-neutral-900';
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-5">
       <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">{label}</p>

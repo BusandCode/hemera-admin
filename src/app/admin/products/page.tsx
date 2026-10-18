@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Search, ChevronLeft, ChevronRight, Plus, Star, Trash2 } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useProductsList, useDeleteProduct } from '@/lib/queries/products';
 import { confirmDialog } from '@/lib/confirm';
 import { formatNaira } from '@/lib/utils';
+import { FOOD_CATEGORIES } from '@/lib/admin/food-categories';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
@@ -18,20 +19,20 @@ export default function ProductsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [availability, setAvailability] = useState<AvailKey>('all');
-  const [popularOnly, setPopularOnly] = useState(false);
+  const [category, setCategory] = useState('');
 
   const { data, isLoading, error } = useProductsList({
     page,
     pageSize: PAGE_SIZE,
     search,
     availability,
-    popularOnly,
+    category,
   });
 
   const del = useDeleteProduct();
   const rows = data?.rows ?? [];
   const total = data?.total ?? 0;
-  const totals = data?.totals ?? { available: 0, unavailable: 0, popular: 0 };
+  const totals = data?.totals ?? { available: 0, unavailable: 0 };
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   async function onDelete(id: string, name: string) {
@@ -56,8 +57,8 @@ export default function ProductsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-neutral-900">Products</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            {total} {total === 1 ? 'product' : 'products'} · {totals.available} available ·{' '}
-            {totals.popular} popular
+            {total} {total === 1 ? 'product' : 'products'} · {totals.available} in stock ·{' '}
+            {totals.unavailable} out of stock
           </p>
         </div>
         <Link href="/admin/products/new">
@@ -85,20 +86,25 @@ export default function ProductsPage() {
             {s}
           </button>
         ))}
-        <button
-          onClick={() => {
-            setPopularOnly((v) => !v);
-            setPage(1);
-          }}
-          className={
-            popularOnly
-              ? 'ml-auto whitespace-nowrap rounded-md bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-800'
-              : 'ml-auto whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100'
-          }
-        >
-          <Star className="mr-1 inline h-3 w-3" />
-          Popular only
-        </button>
+      </div>
+
+      <div className="flex gap-1 overflow-x-auto rounded-lg border border-neutral-200 bg-white p-1">
+        {['', ...FOOD_CATEGORIES].map((c) => (
+          <button
+            key={c || 'all'}
+            onClick={() => {
+              setCategory(c);
+              setPage(1);
+            }}
+            className={
+              category === c
+                ? 'whitespace-nowrap rounded-md bg-[#E23A2E] px-3 py-1.5 text-xs font-medium text-white'
+                : 'whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100'
+            }
+          >
+            {c || 'All categories'}
+          </button>
+        ))}
       </div>
 
       <div className="relative">
@@ -119,7 +125,7 @@ export default function ProductsPage() {
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-left text-xs font-medium uppercase tracking-wider text-neutral-500">
               <th className="px-4 py-3">Product</th>
-              <th className="px-4 py-3">Partner</th>
+              <th className="px-4 py-3">Store</th>
               <th className="px-4 py-3">Category</th>
               <th className="px-4 py-3 text-right">Price</th>
               <th className="px-4 py-3">Status</th>
@@ -171,29 +177,23 @@ export default function ProductsPage() {
                       >
                         {p.name}
                       </Link>
-                      {p.is_popular && (
-                        <span className="ml-2 inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800 ring-1 ring-amber-200">
-                          <Star className="mr-1 h-2.5 w-2.5" />
-                          Popular
-                        </span>
-                      )}
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-3 text-neutral-700">{p.partner_name ?? '—'}</td>
-                <td className="px-4 py-3 text-neutral-700">{p.category_title ?? '—'}</td>
+                <td className="px-4 py-3 text-neutral-700">{p.store_name ?? '—'}</td>
+                <td className="px-4 py-3 text-neutral-700">{p.category ?? '—'}</td>
                 <td className="px-4 py-3 text-right font-medium text-neutral-900">
                   {formatNaira(p.price * 100)}
                 </td>
                 <td className="px-4 py-3">
                   <span
                     className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${
-                      p.is_available
+                      p.in_stock
                         ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
                         : 'bg-neutral-100 text-neutral-600 ring-neutral-200'
                     }`}
                   >
-                    {p.is_available ? 'Available' : 'Hidden'}
+                    {p.in_stock ? 'In stock' : 'Out of stock'}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">

@@ -41,8 +41,9 @@ export async function GET(request: NextRequest) {
     if (type === 'echop' && vendorIds.length > 0) {
       const { data: stores } = await db
         .from('stores')
-        .select('id, vendor_id, name, description, hours, status, logo_url')
-        .in('vendor_id', vendorIds);
+        .select('id, vendor_id, name, description, hours, status, logo_url, cover_url')
+        .in('vendor_id', vendorIds)
+        .is('deleted_at', null);
       for (const s of (stores ?? []) as any[]) storeByVendor.set(s.vendor_id, s);
 
       const storeIds = (stores ?? []).map((s: any) => s.id);
@@ -71,7 +72,7 @@ export async function GET(request: NextRequest) {
         lga: v.lga || null,
         phone: v.business_phone || null,
         email: v.business_email || null,
-        image_url: store?.logo_url ?? v.logo_url ?? null,
+        image_url: store?.cover_url ?? store?.logo_url ?? v.logo_url ?? null,
         logo_url: v.logo_url ?? store?.logo_url ?? null,
         rating: 0,
         eta_minutes: 0,
@@ -91,6 +92,7 @@ export async function GET(request: NextRequest) {
       active: rows.filter((p) => p.is_active).length,
       suspended: rows.filter((p) => !p.is_active).length,
       open_now: rows.filter((p) => p.is_active && p.open_now).length,
+      stores_pending: rows.filter((p) => p.store_status === 'pending').length,
     };
 
     return NextResponse.json({ rows, total: rows.length, totals });

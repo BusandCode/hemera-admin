@@ -79,6 +79,12 @@ export type PartnerDetail = {
     hours: string | null;
     status: string | null;
     logo_url: string | null;
+    cover_url: string | null;
+    cuisines: string[] | null;
+    price_level: string | null;
+    rejection_reason: string | null;
+    submitted_at: string | null;
+    reviewed_at: string | null;
   } | null;
   products: {
     id: string;
@@ -112,7 +118,7 @@ export function usePartnersList(params: {
       api<{
         rows: PartnerListRow[];
         total: number;
-        totals: { total: number; active: number; suspended: number; open_now: number };
+        totals: { total: number; active: number; suspended: number; open_now: number; stores_pending?: number };
       }>(`/api/admin/partners?${qs.toString()}`),
   });
 }
@@ -155,5 +161,11 @@ export function usePartnerDetailActions(id: string) {
     onSuccess: refresh,
   });
 
-  return { setActive, setAccepting, remove, setPayoutStatus };
+  const reviewStore = useMutation({
+    mutationFn: (v: { action: 'approve' | 'reject' | 'suspend'; reason?: string }) =>
+      api(`/api/admin/partners/${id}/store`, { method: 'PATCH', body: JSON.stringify(v) }),
+    onSuccess: refresh,
+  });
+
+  return { setActive, setAccepting, remove, setPayoutStatus, reviewStore };
 }

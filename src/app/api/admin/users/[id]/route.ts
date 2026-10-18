@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin, requireAdminOrThrow } from '@/lib/auth-server';
+import { getUserRoles } from '@/lib/admin/user-roles';
 
 export async function GET(
   _request: NextRequest,
@@ -24,11 +25,26 @@ export async function GET(
     if (profileResult.error) {
       return NextResponse.json({ error: profileResult.error.message }, { status: 500 });
     }
-    if (!profileResult.data) {
+    const authUser = (authUserResult as any)?.data?.user;
+    // Partners who never used the customer app have a login but no customer profile.
+    if (!profileResult.data && !authUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
+    const { data: vendorRow } = await db
+      .from('vendors')
+      .select('business_name, phone')
+      .eq('user_id', id)
+      .maybeSingle();
 
-    const profile = profileResult.data;
+    const profile = profileResult.data ?? {
+      id,
+      full_name: (authUser?.user_metadata?.full_name as string | undefined) ?? (vendorRow as any)?.business_name ?? null,
+      phone: (vendorRow as any)?.phone ?? authUser?.phone ?? null,
+      gender: null,
+      photo_url: null,
+      created_at: authUser?.created_at,
+    };
+    const roles = (await getUserRoles(db, [id])).get(id) ?? [];
 
     const [walletResult, addressesResult, ordersResult, paymentsResult] = await Promise.all([
       db.from('wallets').select('balance_kobo').eq('user_id', id).maybeSingle(),
@@ -56,7 +72,10 @@ export async function GET(
       !!authData?.banned_until && new Date(authData.banned_until).getTime() > Date.now();
 
     const addresses = addressesResult.data ?? [];
-    const defaultAddr = addresses.find((a: any) => a.is_default);
+    // Location = the default address; if that has no state, the newest address that does.
+    const defaultAddr =
+      addresses.find((a: any) => a.is_default && (a.state || a.lga)) ??
+      addresses.find((a: any) => a.state || a.lga);
 
     return NextResponse.json({
       user: {
@@ -70,6 +89,7 @@ export async function GET(
         lga: defaultAddr?.lga ?? null,
         wallet_balance_kobo: Number(walletResult.data?.balance_kobo ?? 0),
         status: banned ? 'suspended' : 'active',
+        roles,
         created_at: profile.created_at,
       },
       addresses,

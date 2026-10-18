@@ -5,6 +5,8 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { useUserDetail } from '@/lib/queries/users';
 import { formatNaira, formatDate, formatDateTime } from '@/lib/utils';
+import { RoleBadges, type RoleBadge } from '@/components/admin/role-badges';
+import { FullRecord } from '@/components/admin/full-record';
 
 export default function UserDetailPage() {
   const params = useParams<{ id: string }>();
@@ -48,6 +50,9 @@ export default function UserDetailPage() {
               {user.full_name ?? 'Unnamed user'}
             </h1>
             <p className="text-sm text-neutral-500">{user.email ?? '—'}</p>
+            <div className="mt-2">
+              <RoleBadges roles={(user as { roles?: RoleBadge[] }).roles} />
+            </div>
             <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
               <div>
                 <span className="text-neutral-500">Phone: </span>
@@ -180,6 +185,17 @@ export default function UserDetailPage() {
             </ul>
           )}
         </Card>
+      </div>
+
+      <div className="space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-500">Full record</h2>
+          <p className="text-xs text-neutral-500">
+            Everything saved for this account: login, profile, addresses, wallet, bank accounts, orders,
+            payments, plans, referrals and support chat. Partner and admin details appear here too.
+          </p>
+        </div>
+        <FullRecord userId={user.id} />
       </div>
     </div>
   );

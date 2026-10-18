@@ -10,6 +10,9 @@ import {
   Wallet,
   CreditCard,
   Store,
+  Shirt,
+  UtensilsCrossed,
+  Inbox,
   Gift,
   Repeat,
   MessageSquare,
@@ -40,6 +43,8 @@ type NavItem = {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   scope?: string;
+  /** Visible if the admin has ANY of these scopes. */
+  anyScope?: string[];
   superOnly?: boolean;
 };
 
@@ -52,9 +57,9 @@ const NAV: NavItem[] = [
   { label: 'E-Plan Orders', href: '/admin/eplan', icon: Gift, scope: 'eplan' },
   { label: 'Payments', href: '/admin/payments', icon: CreditCard, scope: 'finance' },
   { label: 'Withdrawals', href: '/admin/withdrawals', icon: Wallet, scope: 'finance' },
-  { label: 'Laundry Partners', href: '/admin/partners/laundry', icon: Store, scope: 'ewash' },
-  { label: 'Vendors', href: '/admin/partners/vendors', icon: Store, scope: 'food' },
-  { label: 'Partner Requests', href: '/admin/partner-requests', icon: Store, scope: 'vendors' },
+  { label: 'Partner Requests', href: '/admin/partner-requests', icon: Inbox, anyScope: ['vendors', 'food', 'ewash'] },
+  { label: 'E-Wash', href: '/admin/partners/ewash', icon: Shirt, scope: 'ewash' },
+  { label: 'E-Chop', href: '/admin/partners/echop', icon: UtensilsCrossed, scope: 'food' },
   { label: 'Products', href: '/admin/products', icon: Package, scope: 'food' },
   { label: 'Support Chat', href: '/admin/support', icon: MessageSquare, scope: 'support' },
   { label: 'Notifications', href: '/admin/notifications', icon: Bell, scope: 'notifications' },
@@ -155,6 +160,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const visibleNav = NAV.filter((item) => {
     if (item.superOnly) return isSuperadmin;
+    if (item.anyScope) return isSuperadmin || item.anyScope.some((s) => admin.scopes.includes(s));
     if (!item.scope) return true;
     return isSuperadmin || admin.scopes.includes(item.scope);
   });

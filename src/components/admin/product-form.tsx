@@ -1,243 +1,208 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { usePartnersForProducts, useSaveProduct } from '@/lib/queries/products';
+import { toast } from 'sonner';
+import { useProductOptions, useSaveProduct, type ProductInput } from '@/lib/queries/products';
+import { FOOD_CATEGORIES } from '@/lib/admin/food-categories';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { ImageUploader } from '@/components/admin/image-uploader';
 
-export type ProductFormInitial = {
-  id?: string;
-  partner_id: string;
-  category_id: string | null;
-  name: string;
-  description: string;
-  price: number;
-  rating: number;
-  eta_minutes: number | null;
-  image_url: string;
-  is_popular: boolean;
-  is_available: boolean;
-  todays_pick_order: number | null;
-};
+const PREP_TIMES = [10, 15, 20, 30, 45, 60, 90];
 
-export function ProductForm({ initial }: { initial: ProductFormInitial }) {
+const selectClass =
+  'h-9 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-300';
+
+export function ProductForm({
+  initial,
+  onSaved,
+}: {
+  initial: ProductInput & { id?: string };
+  onSaved?: () => void;
+}) {
   const router = useRouter();
-  const { data: optionsData, isLoading: loadingOptions } = usePartnersForProducts();
-  const save = useSaveProduct(initial.id ?? null);
+  const { data: options, isLoading: optionsLoading } = useProductOptions();
+  const save = useSaveProduct(initial.id);
 
-  const [values, setValues] = useState<ProductFormInitial>(initial);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    setValues(initial);
-  }, [initial]);
-
-  const partners = optionsData?.partners ?? [];
-  const categories = (optionsData as any)?.categories ?? [];
-  const filteredCategories = categories.filter(
-    (c: any) => !values.partner_id || c.partner_id === values.partner_id,
+  const [storeId, setStoreId] = useState(initial.store_id);
+  const [name, setName] = useState(initial.name);
+  const [description, setDescription] = useState(initial.description);
+  // An older product may carry a category that is no longer on the list; ask for a new one.
+  const [category, setCategory] = useState(
+    (FOOD_CATEGORIES as readonly string[]).includes(initial.category) ? initial.category : '',
   );
+  const [price, setPrice] = useState(initial.price ? String(initial.price) : '');
+  const [eta, setEta] = useState<number | null>(initial.eta_minutes ?? 20);
+  const [imageUrl, setImageUrl] = useState(initial.image_url);
+  const [inStock, setInStock] = useState(initial.in_stock);
 
-  function set<K extends keyof ProductFormInitial>(key: K, val: ProductFormInitial[K]) {
-    setValues((v) => ({ ...v, [key]: val }));
-  }
+  const stores = options?.stores ?? [];
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError('');
-
-    if (!values.partner_id) return setError('Pick a partner.');
-    if (!values.name.trim()) return setError('Product name is required.');
-    if (values.price < 0) return setError('Price must be >= 0.');
-
     try {
-      await save.mutateAsync({
-        partner_id: values.partner_id,
-        category_id: values.category_id,
-        name: values.name.trim(),
-        description: values.description,
-        price: values.price,
-        rating: values.rating,
-        eta_minutes: values.eta_minutes,
-        image_url: values.image_url,
-        is_popular: values.is_popular,
-        is_available: values.is_available,
-        todays_pick_order: values.todays_pick_order,
+      const result = await save.mutateAsync({
+        store_id: storeId,
+        name,
+        description,
+        category,
+        price: Number(price),
+        in_stock: inStock,
+        image_url: imageUrl,
+        eta_minutes: eta,
       });
-      router.push('/admin/products');
-      router.refresh();
+      toast.success(initial.id ? 'Product updated' : 'Product added');
+      if (onSaved) onSaved();
+      else {
+        const newId = (result as any)?.product?.id;
+        router.push(newId ? `/admin/products/${newId}` : '/admin/products');
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed.');
+      toast.error(err instanceof Error ? err.message : 'Save failed.');
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={onSubmit} className="space-y-5">
+      <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Partner</Label>
+          <Label htmlFor="store">Store</Label>
           <select
-            value={values.partner_id}
-            onChange={(e) => {
-              set('partner_id', e.target.value);
-              set('category_id', null);
-            }}
-            disabled={loadingOptions}
-            className="h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm"
-            required
+            id="store"
+            className={selectClass}
+            value={storeId}
+            onChange={(e) => setStoreId(e.target.value)}
+            disabled={optionsLoading}
           >
-            <option value="">— Select a partner —</option>
-            {partners.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
+            <option value="">{optionsLoading ? 'Loading stores…' : 'Choose a store'}</option>
+            {stores.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+                {s.status !== 'approved' ? ` (${s.status})` : ''}
               </option>
             ))}
           </select>
+          <p className="text-xs text-neutral-500">
+            Customers only see products from approved stores.
+          </p>
         </div>
 
         <div className="space-y-2">
-          <Label>Category</Label>
+          <Label htmlFor="category">Category</Label>
           <select
-            value={values.category_id ?? ''}
-            onChange={(e) => set('category_id', e.target.value || null)}
-            disabled={!values.partner_id || filteredCategories.length === 0}
-            className="h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm"
+            id="category"
+            className={selectClass}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
           >
-            <option value="">
-              {filteredCategories.length === 0
-                ? '— No categories for this partner —'
-                : '— None —'}
-            </option>
-            {filteredCategories.map((c: any) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
+            <option value="">Choose a category</option>
+            {FOOD_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
               </option>
             ))}
           </select>
+          <p className="text-xs text-neutral-500">Same categories customers see in the app.</p>
         </div>
-      </div>
 
-      <div className="space-y-2">
-        <Label>Product name</Label>
-        <Input
-          value={values.name}
-          onChange={(e) => set('name', e.target.value)}
-          required
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label>Description</Label>
-        <Textarea
-          rows={3}
-          value={values.description}
-          onChange={(e) => set('description', e.target.value)}
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="space-y-2">
-          <Label>Price (naira)</Label>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="name">Name</Label>
           <Input
-            type="number"
-            min={0}
-            step="1"
-            value={values.price}
-            onChange={(e) => set('price', Number(e.target.value))}
-            required
+            id="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Jollof Rice & Chicken"
           />
         </div>
+
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="description">Description</Label>
+          <Textarea
+            id="description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Describe this product"
+            rows={3}
+          />
+        </div>
+
         <div className="space-y-2">
-          <Label>Rating</Label>
+          <Label htmlFor="price">Price (₦)</Label>
           <Input
+            id="price"
             type="number"
-            min={0}
-            max={5}
-            step="0.1"
-            value={values.rating}
-            onChange={(e) => set('rating', Number(e.target.value))}
+            min={1}
+            step={1}
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder="0"
           />
         </div>
+
         <div className="space-y-2">
-          <Label>ETA (minutes)</Label>
+          <Label htmlFor="image">Image URL</Label>
           <Input
-            type="number"
-            min={0}
-            value={values.eta_minutes ?? ''}
-            onChange={(e) =>
-              set('eta_minutes', e.target.value === '' ? null : Number(e.target.value))
-            }
+            id="image"
+            value={imageUrl}
+            onChange={(e) => setImageUrl(e.target.value)}
+            placeholder="https://…"
           />
         </div>
-      </div>
 
-           <ImageUploader
-            label="Product image"
-            value={values.image_url}
-            onChange={(url) => set('image_url', url)}
-            folder="products"
-          />
+        <div className="space-y-2 sm:col-span-2">
+          <Label>Preparation time</Label>
+          <div className="flex flex-wrap gap-2">
+            {PREP_TIMES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setEta(m)}
+                className={
+                  eta === m
+                    ? 'rounded-full bg-[#0B1020] px-3 py-1.5 text-xs font-medium text-white'
+                    : 'rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50'
+                }
+              >
+                {m} min
+              </button>
+            ))}
+          </div>
+        </div>
 
-      <div className="space-y-2">
-        <Label>Today's pick order (leave empty to hide from Today's Menu)</Label>
-        <Input
-          type="number"
-          min={0}
-          value={values.todays_pick_order ?? ''}
-          onChange={(e) =>
-            set(
-              'todays_pick_order',
-              e.target.value === '' ? null : Number(e.target.value),
-            )
-          }
-        />
-      </div>
-
-      <div className="flex flex-wrap gap-6">
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-3 sm:col-span-2">
           <input
             type="checkbox"
-            checked={values.is_available}
-            onChange={(e) => set('is_available', e.target.checked)}
-            className="h-4 w-4"
+            checked={inStock}
+            onChange={(e) => setInStock(e.target.checked)}
+            className="h-4 w-4 rounded border-neutral-300"
           />
-          Available
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={values.is_popular}
-            onChange={(e) => set('is_popular', e.target.checked)}
-            className="h-4 w-4"
-          />
-          Popular
+          <span className="text-sm text-neutral-900">
+            In stock
+            <span className="ml-2 text-neutral-500">
+              {inStock ? 'Customers can order it.' : 'Hidden from customers.'}
+            </span>
+          </span>
         </label>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </div>
+      {initial.image_url !== imageUrl && imageUrl && (
+        <img src={imageUrl} alt="" className="h-32 w-32 rounded-xl object-cover" />
       )}
 
-      <div className="flex gap-3">
+      <div className="flex justify-end gap-2">
+        {onSaved && (
+          <Button type="button" variant="outline" onClick={onSaved} disabled={save.isPending}>
+            Cancel
+          </Button>
+        )}
         <Button
           type="submit"
           disabled={save.isPending}
           className="bg-[#E23A2E] text-white hover:bg-[#C92E23]"
         >
-          {save.isPending ? 'Saving…' : initial.id ? 'Save changes' : 'Create product'}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => router.push('/admin/products')}
-        >
-          Cancel
+          {save.isPending ? 'Saving…' : initial.id ? 'Save changes' : 'Add product'}
         </Button>
       </div>
     </form>

@@ -18,24 +18,22 @@ export default function NewProductPage() {
       <div>
         <h1 className="text-2xl font-semibold text-neutral-900">Add product</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          Create a new menu item for an E-Chop partner.
+          Add a menu item to an E-Chop store. It appears in the partner app and, once the store is
+          approved and the item is in stock, in the customer app.
         </p>
       </div>
 
       <div className="rounded-xl border border-neutral-200 bg-white p-6">
         <ProductForm
           initial={{
-            partner_id: '',
-            category_id: null,
+            store_id: '',
             name: '',
             description: '',
+            category: '',
             price: 0,
-            rating: 4.5,
-            eta_minutes: 30,
+            in_stock: true,
             image_url: '',
-            is_popular: false,
-            is_available: true,
-            todays_pick_order: null,
+            eta_minutes: 20,
           }}
         />
       </div>

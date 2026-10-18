@@ -1,159 +1,99 @@
 'use client';
 
+// E-Chop products (the `products` table partners manage), via /api/admin/products.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export type ProductRow = {
   id: string;
-  partner_id: string;
-  partner_name: string | null;
-  category_id: string | null;
-  category_title: string | null;
+  store_id: string;
+  store_name: string | null;
   name: string;
   description: string | null;
-  price: number;
-  rating: number;
-  eta_minutes: number | null;
+  category: string | null;
+  price: number; // naira
+  in_stock: boolean;
   image_url: string | null;
-  is_popular: boolean;
-  is_available: boolean;
-  todays_pick_order: number | null;
+  eta_minutes: number | null;
+  created_at: string;
 };
 
-export type ProductsListResponse = {
-  rows: ProductRow[];
-  total: number;
-  totals: {
-    available: number;
-    unavailable: number;
-    popular: number;
-  };
-};
-
-export type PartnerOption = {
-  id: string;
-  name: string;
-  type: string;
-};
-
-export type CategoryOption = {
-  id: string;
-  title: string;
-  partner_id: string;
-};
-
-export type ProductDetailResponse = {
-  product: ProductRow;
-};
-
-export type ProductFormValues = {
-  partner_id: string;
-  category_id: string | null;
+export type ProductInput = {
+  store_id: string;
   name: string;
   description: string;
-  price: number;
-  rating: number;
-  eta_minutes: number | null;
+  category: string;
+  price: number; // naira
+  in_stock: boolean;
   image_url: string;
-  is_popular: boolean;
-  is_available: boolean;
-  todays_pick_order: number | null;
+  eta_minutes: number | null;
 };
+
+export type StoreOption = { id: string; name: string; status: string };
+
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((body as any)?.error ?? `Request failed (${res.status})`);
+  return body as T;
+}
 
 export function useProductsList(params: {
   page: number;
   pageSize: number;
   search: string;
   availability: 'all' | 'available' | 'unavailable';
-  popularOnly: boolean;
+  category: string;
 }) {
   const qs = new URLSearchParams({
     page: String(params.page),
     pageSize: String(params.pageSize),
     search: params.search,
     availability: params.availability,
-    popular: params.popularOnly ? '1' : '0',
+    category: params.category,
   });
-
-  return useQuery<ProductsListResponse>({
-    queryKey: ['admin', 'products', params],
-    queryFn: async () => {
-      const res = await fetch(`/api/admin/products?${qs.toString()}`, {
-        cache: 'no-store',
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `Failed to load products (${res.status})`);
-      }
-      return res.json();
-    },
-    staleTime: 20_000,
+  return useQuery({
+    queryKey: ['products', params],
+    queryFn: () =>
+      api<{ rows: ProductRow[]; total: number; totals: { available: number; unavailable: number } }>(
+        `/api/admin/products?${qs.toString()}`,
+      ),
   });
 }
 
 export function useProductDetail(id: string | undefined) {
-  return useQuery<ProductDetailResponse>({
-    queryKey: ['admin', 'product', id],
+  return useQuery({
+    queryKey: ['product', id],
+    queryFn: () => api<{ product: ProductRow }>(`/api/admin/products/${id}`),
     enabled: !!id,
-    queryFn: async () => {
-      const res = await fetch(`/api/admin/products/${id}`, { cache: 'no-store' });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `Failed to load product (${res.status})`);
-      }
-      return res.json();
-    },
   });
 }
 
-export function usePartnersForProducts() {
-  return useQuery<{ partners: PartnerOption[] }>({
-    queryKey: ['admin', 'partners-for-products'],
-    queryFn: async () => {
-      const res = await fetch('/api/admin/products/options', { cache: 'no-store' });
-      if (!res.ok) throw new Error('Failed to load partners');
-      return res.json();
-    },
-    staleTime: 5 * 60_000,
+export function useProductOptions() {
+  return useQuery({
+    queryKey: ['product-options'],
+    queryFn: () => api<{ stores: StoreOption[]; categories: string[] }>('/api/admin/products/options'),
   });
 }
 
-export function useSaveProduct(id: string | null) {
+export function useSaveProduct(id?: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (values: ProductFormValues) => {
-      const url = id ? `/api/admin/products/${id}` : '/api/admin/products';
-      const method = id ? 'PATCH' : 'POST';
-      const res = await fetch(url, {
-        method,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(values),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `Save failed (${res.status})`);
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'products'] });
-      if (id) qc.invalidateQueries({ queryKey: ['admin', 'product', id] });
-    },
+    mutationFn: (input: ProductInput) =>
+      id
+        ? api(`/api/admin/products/${id}`, { method: 'PATCH', body: JSON.stringify(input) })
+        : api<{ product: ProductRow }>('/api/admin/products', { method: 'POST', body: JSON.stringify(input) }),
+    onSuccess: () => qc.invalidateQueries(),
   });
 }
 
 export function useDeleteProduct() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/admin/products/${id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `Delete failed (${res.status})`);
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'products'] });
-    },
+    mutationFn: (id: string) => api(`/api/admin/products/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries(),
   });
 }
