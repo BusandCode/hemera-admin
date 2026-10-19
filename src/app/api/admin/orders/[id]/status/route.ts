@@ -1,10 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin, requireAdminOrThrow } from '@/lib/auth-server';
 import { writeAudit } from '@/lib/admin/audit';
-import {
-  statusesForType,
-  type CanonicalOrderStatus,
-} from '@/lib/orders/status';
+import { ADMIN_STEPS, kindOf, normalizeStep, stepLabel } from '@/lib/orders/admin-steps';
 
 /**
  * Canonical admin status → raw value the mobile app understands, per type.
@@ -33,9 +30,6 @@ const RAW_BY_TYPE: Record<'echop' | 'ewash', Record<string, string>> = {
   },
 };
 
-// Extra steps used by the Dispatch page: E-Wash "received at the laundry" and "ready".
-const EXTRA_STATUSES: Record<'echop' | 'ewash', string[]> = { echop: [], ewash: ['at_laundry', 'ready'] };
-
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -46,7 +40,7 @@ export async function PATCH(
 
     const { id } = await params;
     const body = await request.json();
-    const next = String(body?.status ?? '') as CanonicalOrderStatus;
+    const requested = String(body?.status ?? '');
 
     const db = adminClient();
 
@@ -63,14 +57,13 @@ export async function PATCH(
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    const type: 'echop' | 'ewash' =
-      current.order_type === 'ewash' ? 'ewash' : 'echop';
-
-    const allowed: string[] = [...(statusesForType(type) as string[]), ...EXTRA_STATUSES[type]];
-    if (!allowed.includes(next)) {
+    const type = kindOf(current.order_type);
+    const next = normalizeStep(type, requested);
+    if (!next) {
+      const name = type === 'ewash' ? 'E-Wash' : 'E-Chop';
       return NextResponse.json(
         {
-          error: `Invalid status for ${type}. Must be one of: ${allowed.join(', ')}`,
+          error: `"${requested || 'empty'}" is not a step for ${name} orders. Choose one of: ${ADMIN_STEPS[type].map(stepLabel).join(', ')}.`,
         },
         { status: 400 },
       );
@@ -79,7 +72,7 @@ export async function PATCH(
     const rawStatus = RAW_BY_TYPE[type][next];
     if (!rawStatus) {
       return NextResponse.json(
-        { error: `No raw mapping for ${type}/${next}` },
+        { error: `${stepLabel(next)} can't be set on this order.` },
         { status: 400 },
       );
     }

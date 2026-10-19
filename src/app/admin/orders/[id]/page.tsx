@@ -11,11 +11,11 @@ import {
   ORDER_STATUS_LABELS,
   ORDER_STATUS_STYLES,
   orderTypeLabel,
-  CANONICAL_ORDER_STATUSES,
   type CanonicalOrderStatus,
 } from '@/lib/orders/status';
 import { formatNaira, formatDateTime } from '@/lib/utils';
 import { CheckoutSplit } from '@/components/admin/checkout-split';
+import { stepsFor, stepLabel } from '@/lib/orders/admin-steps';
 import { Button } from '@/components/ui/button';
 
 export default function OrderDetailPage() {
@@ -35,18 +35,18 @@ export default function OrderDetailPage() {
   const { order } = data;
   const current = order.canonical_status;
 
-  async function handleChange(next: CanonicalOrderStatus) {
+  async function handleChange(next: string) {
     if (next === current) return;
     const ok = await confirmDialog({
-      title: `Change status to ${ORDER_STATUS_LABELS[next]}?`,
-      description: `"${order.ref ?? order.id.slice(0, 8)}" will be marked as ${ORDER_STATUS_LABELS[next].toLowerCase()}.`,
+      title: `Change status to ${stepLabel(next)}?`,
+      description: `"${order.ref ?? order.id.slice(0, 8)}" will be marked as ${stepLabel(next).toLowerCase()}.`,
       confirmLabel: 'Change status',
     });
     if (!ok) return;
     setActionError('');
     try {
-      await updateStatus.mutateAsync(next);
-      toast.success(`Order marked as ${ORDER_STATUS_LABELS[next]}`);
+      await updateStatus.mutateAsync(next as CanonicalOrderStatus);
+      toast.success(`Order marked as ${stepLabel(next)}`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Update failed.';
       setActionError(msg);
@@ -101,9 +101,6 @@ export default function OrderDetailPage() {
           {order.payment_method && (
             <Field label="Payment method">{order.payment_method}</Field>
           )}
-          <Field label="Raw status">
-            <span className="font-mono text-xs">{order.status}</span>
-          </Field>
         </div>
       </div>
 
@@ -117,7 +114,7 @@ export default function OrderDetailPage() {
         </h2>
 
         <div className="flex flex-wrap gap-2">
-          {CANONICAL_ORDER_STATUSES.map((s) => {
+          {stepsFor(order.order_type).map((s) => {
             const active = s === current;
             return (
               <button
@@ -131,7 +128,7 @@ export default function OrderDetailPage() {
                 }`}
               >
                 {active && <Check className="h-3.5 w-3.5" />}
-                {ORDER_STATUS_LABELS[s]}
+                {stepLabel(s)}
               </button>
             );
           })}
@@ -171,15 +168,6 @@ export default function OrderDetailPage() {
             ))}
           </ul>
         )}
-      </div>
-
-      <div className="rounded-xl border border-neutral-200 bg-white p-5">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-neutral-500">
-          Raw metadata
-        </h2>
-        <pre className="overflow-x-auto rounded-lg bg-neutral-50 p-3 text-xs">
-          {JSON.stringify(order.metadata, null, 2)}
-        </pre>
       </div>
     </div>
   );

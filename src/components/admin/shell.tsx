@@ -27,6 +27,7 @@ import {
   X,
   UserX,
   Truck,
+  PiggyBank,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { createClient } from '@/lib/supabase/client';
@@ -59,6 +60,7 @@ const NAV: NavItem[] = [
   { label: 'E-Plan Orders', href: '/admin/eplan', icon: Gift, scope: 'eplan' },
   { label: 'Payments', href: '/admin/payments', icon: CreditCard, scope: 'finance' },
   { label: 'Withdrawals', href: '/admin/withdrawals', icon: Wallet, scope: 'finance' },
+  { label: 'Hemera Earnings', href: '/admin/earnings', icon: PiggyBank, scope: 'finance' },
   { label: 'Partner Requests', href: '/admin/partner-requests', icon: Inbox, anyScope: ['vendors', 'food', 'ewash'] },
   { label: 'E-Wash', href: '/admin/partners/ewash', icon: Shirt, scope: 'ewash' },
   { label: 'E-Chop', href: '/admin/partners/echop', icon: UtensilsCrossed, scope: 'food' },

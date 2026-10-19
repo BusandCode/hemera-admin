@@ -54,8 +54,11 @@ export default function PricingPage() {
 // pricing list doesn't have them yet (anything it already has isn't shown twice).
 const EXTRA_PRICING_GROUPS = [
   {
-    title: 'E-Chop restaurant settlement',
-    keys: [{ key: 'echop_commission_percent', label: 'Hemera commission on food (%)', unit: 'percent' }],
+    title: 'Partner settlement (Hemera commission)',
+    keys: [
+      { key: 'echop_commission_percent', label: 'Hemera commission on food (%)', unit: 'percent' },
+      { key: 'ewash_commission_percent', label: 'Hemera commission on laundry items (%)', unit: 'percent' },
+    ],
   },
   {
     title: 'E-Chop order timing (minutes / %)',

@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { RAW_FIELD, ReadableDetails } from '@/components/admin/readable-details';
 
 type Section = {
   key: string;
@@ -51,9 +52,7 @@ function Value({ k, v }: { k: string; v: unknown }) {
   if (Array.isArray(v) && v.every((x) => typeof x !== 'object')) return <span>{v.join(', ') || '—'}</span>;
   if (typeof v === 'object') {
     return (
-      <pre className="max-w-md overflow-x-auto whitespace-pre-wrap break-all rounded bg-neutral-50 p-2 text-[11px] text-neutral-700">
-        {JSON.stringify(v, null, 2)}
-      </pre>
+      <ReadableDetails value={v} className="max-w-md space-y-0.5 text-[11px]" />
     );
   }
   return <span className="break-words">{String(v)}</span>;
@@ -64,7 +63,7 @@ function SectionBody({ s }: { s: Section }) {
     return <p className="text-sm text-neutral-500">{s.note ?? 'Nothing saved yet.'}</p>;
   }
   if (s.rows.length === 1) {
-    const row = s.rows[0];
+    const row = Object.fromEntries(Object.entries(s.rows[0]).filter(([k]) => !RAW_FIELD.test(k)));
     return (
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
         {Object.entries(row).map(([k, v]) => (
@@ -76,7 +75,7 @@ function SectionBody({ s }: { s: Section }) {
       </dl>
     );
   }
-  const columns = Array.from(new Set(s.rows.flatMap((r) => Object.keys(r))));
+  const columns = Array.from(new Set(s.rows.flatMap((r) => Object.keys(r)))).filter((c) => !RAW_FIELD.test(c));
   return (
     <>
       <div className="overflow-x-auto rounded-lg border border-neutral-200">

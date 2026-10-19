@@ -98,15 +98,6 @@ export default function SubscriptionDetailPage() {
           </div>
         </div>
       )}
-
-      <div className="rounded-xl border border-neutral-200 bg-white p-5">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-neutral-500">
-          Raw metadata
-        </h2>
-        <pre className="overflow-x-auto rounded-lg bg-neutral-50 p-3 text-xs">
-          {JSON.stringify(subscription.metadata, null, 2)}
-        </pre>
-      </div>
     </div>
   );
 }

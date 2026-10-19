@@ -6,6 +6,7 @@ import { useAuditLog } from '@/lib/queries/admins';
 import { formatDateTime } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { ReadableDetails } from '@/components/admin/readable-details';
 
 const PAGE_SIZE = 50;
 
@@ -153,9 +154,7 @@ export default function AuditPage() {
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <pre className="max-w-md overflow-x-auto whitespace-pre-wrap break-words text-xs text-neutral-500">
-                    {Object.keys(r.meta).length > 0 ? JSON.stringify(r.meta) : '—'}
-                  </pre>
+                  <ReadableDetails value={r.meta} className="max-w-md space-y-0.5 text-xs" />
                 </td>
               </tr>
             ))}
