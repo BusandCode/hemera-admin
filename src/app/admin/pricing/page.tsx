@@ -50,19 +50,32 @@ export default function PricingPage() {
   );
 }
 
-// Hemera's commission on E-Chop food, taken from what each restaurant is owed.
-// Added here in case the shared pricing list doesn't have it yet.
-const ALL_PRICING_GROUPS = (
-  PRICING_GROUPS.some((g) => g.keys.some((k) => (k as { key: string }).key === 'echop_commission_percent'))
-    ? PRICING_GROUPS
-    : [
-        ...PRICING_GROUPS,
-        {
-          title: 'E-Chop restaurant settlement',
-          keys: [{ key: 'echop_commission_percent', label: 'Hemera commission on food (%)', unit: 'percent' }],
-        },
-      ]
-) as unknown as typeof PRICING_GROUPS;
+// Extra settings for E-Chop: commission and order timing. Added here in case the shared
+// pricing list doesn't have them yet (anything it already has isn't shown twice).
+const EXTRA_PRICING_GROUPS = [
+  {
+    title: 'E-Chop restaurant settlement',
+    keys: [{ key: 'echop_commission_percent', label: 'Hemera commission on food (%)', unit: 'percent' }],
+  },
+  {
+    title: 'E-Chop order timing (minutes / %)',
+    keys: [
+      { key: 'echop_accept_minutes', label: 'Restaurant must accept within (minutes)', unit: '' },
+      { key: 'echop_accept_reminder_minutes', label: 'Remind the restaurant after (minutes)', unit: '' },
+      { key: 'echop_prep_minutes', label: 'Alert admin if preparing longer than (minutes)', unit: '' },
+      { key: 'echop_ready_milestone_percent', label: 'First "ready" update when this % of restaurants are ready', unit: 'percent' },
+    ],
+  },
+];
+const KNOWN_PRICING_KEYS = new Set(
+  PRICING_GROUPS.flatMap((g) => g.keys.map((k) => (k as { key: string }).key)),
+);
+const ALL_PRICING_GROUPS = [
+  ...PRICING_GROUPS,
+  ...EXTRA_PRICING_GROUPS
+    .map((g) => ({ ...g, keys: g.keys.filter((k) => !KNOWN_PRICING_KEYS.has(k.key)) }))
+    .filter((g) => g.keys.length > 0),
+] as unknown as typeof PRICING_GROUPS;
 
 function FeesPanel() {
   const { data, isLoading, error } = usePricing();

@@ -2,10 +2,22 @@
 
 // One E-Chop payment and how it was split: the customer's total, fees, Hemera's share,
 // and one row per restaurant order with what that restaurant is owed.
+import { useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { formatNaira } from '@/lib/utils';
+import { confirmDialog } from '@/lib/confirm';
 import type { CheckoutSplit as Split } from '@/lib/admin/checkouts';
+
+// Delivery steps Hemera runs after the restaurants mark their food Ready.
+const DELIVERY_STEPS: { status: 'picked_up' | 'out_for_delivery' | 'delivered'; label: string }[] = [
+  { status: 'picked_up', label: 'Picked up by rider' },
+  { status: 'out_for_delivery', label: 'Out for delivery' },
+  { status: 'delivered', label: 'Delivered' },
+];
+
+const CANCELLED = /cancel|reject|refund|fail/i;
 
 function statusLabel(s: string | null) {
   const t = String(s ?? '').replace(/[_-]+/g, ' ').trim();
@@ -25,6 +37,36 @@ export function CheckoutSplit({ txRef, highlightOrderId }: { txRef: string; high
     },
     enabled: !!txRef,
   });
+
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+
+  // Sets the same delivery step on every restaurant order of this checkout (not cancelled ones).
+  async function setAll(step: (typeof DELIVERY_STEPS)[number]) {
+    const targets = (data?.orders ?? []).filter((o) => !CANCELLED.test(String(o.status ?? '')));
+    if (targets.length === 0) return;
+    const ok = await confirmDialog({
+      title: `Mark all as ${step.label.toLowerCase()}?`,
+      description: `${targets.length} restaurant order${targets.length === 1 ? '' : 's'} in this checkout will be updated.`,
+      confirmLabel: 'Update all',
+    });
+    if (!ok) return;
+    setBusy(true);
+    let failed = 0;
+    for (const o of targets) {
+      const res = await fetch(`/api/admin/orders/${o.id}/status`, {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: step.status }),
+      }).catch(() => null);
+      if (!res || !res.ok) failed++;
+    }
+    setBusy(false);
+    await queryClient.invalidateQueries();
+    if (failed) toast.error(`${failed} order${failed === 1 ? '' : 's'} could not be updated`);
+    else toast.success(`All orders marked ${step.label.toLowerCase()}`);
+  }
 
   if (isLoading) return <div className="text-sm text-neutral-500">Loading payment split…</div>;
   if (error) return <div className="text-sm text-red-600">{(error as Error).message}</div>;
@@ -66,6 +108,23 @@ export function CheckoutSplit({ txRef, highlightOrderId }: { txRef: string; high
             <Item label="Paid vs expected" value={`${c.adjust_kobo > 0 ? '+' : '−'}${formatNaira(Math.abs(c.adjust_kobo))}`} />
           )}
         </dl>
+      )}
+
+      {data.orders.length > 1 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="text-xs text-neutral-500">Update every restaurant order in this checkout:</span>
+          {DELIVERY_STEPS.map((step) => (
+            <button
+              key={step.status}
+              type="button"
+              onClick={() => setAll(step)}
+              disabled={busy}
+              className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:border-neutral-300 disabled:opacity-50"
+            >
+              {step.label}
+            </button>
+          ))}
+        </div>
       )}
 
       {data.orders.length > 0 && (

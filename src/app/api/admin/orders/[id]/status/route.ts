@@ -24,12 +24,17 @@ const RAW_BY_TYPE: Record<'echop' | 'ewash', Record<string, string>> = {
     pending: 'scheduled',
     approved: 'confirmed',
     picked_up: 'picked-up',
+    at_laundry: 'at_laundry',
     processing: 'processing',
+    ready: 'ready',
     out_for_delivery: 'out-for-delivery',
     delivered: 'delivered',
     cancelled: 'cancelled',
   },
 };
+
+// Extra steps used by the Dispatch page: E-Wash "received at the laundry" and "ready".
+const EXTRA_STATUSES: Record<'echop' | 'ewash', string[]> = { echop: [], ewash: ['at_laundry', 'ready'] };
 
 export async function PATCH(
   request: NextRequest,
@@ -61,7 +66,7 @@ export async function PATCH(
     const type: 'echop' | 'ewash' =
       current.order_type === 'ewash' ? 'ewash' : 'echop';
 
-    const allowed = statusesForType(type);
+    const allowed: string[] = [...(statusesForType(type) as string[]), ...EXTRA_STATUSES[type]];
     if (!allowed.includes(next)) {
       return NextResponse.json(
         {
