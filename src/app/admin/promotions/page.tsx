@@ -69,6 +69,12 @@ export default function PromotionsPage() {
     if (editing.percent < 1 || editing.percent > 100)
       return setActionError('Percent must be 1–100.');
 
+    const ok = await confirmDialog({
+      title: "Save this promo code?",
+      description: `${editing.code.trim().toUpperCase()} will give ${editing.percent}% off. Customers can use it straight away if it is active.`,
+      confirmLabel: "Save code",
+    });
+    if (!ok) return;
     try {
       await save.mutateAsync({
         ...editing,

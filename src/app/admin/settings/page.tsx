@@ -101,6 +101,12 @@ function BanksPanel() {
     if (!editing.code.trim()) return setActionError('Code is required.');
     if (!editing.name.trim()) return setActionError('Name is required.');
 
+    const ok = await confirmDialog({
+      title: "Save these changes?",
+      description: 'The update applies straight away in the apps.',
+      confirmLabel: "Save",
+    });
+    if (!ok) return;
     try {
       await save.mutateAsync({
         ...editing,

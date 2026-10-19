@@ -59,6 +59,12 @@ export default function AdminDetailPage() {
 
   async function handleSave() {
     setActionError('');
+    const ok = await confirmDialog({
+      title: "Save changes to this admin?",
+      description: 'Their role, access areas, status and details will be updated straight away.',
+      confirmLabel: "Save changes",
+    });
+    if (!ok) return;
     try {
       await update.mutateAsync({ role, scopes, status, full_name: fullName, phone: phone || null });
       toast.success('Changes saved');

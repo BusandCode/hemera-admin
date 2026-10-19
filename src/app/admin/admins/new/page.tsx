@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Copy, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/lib/confirm';
 import {
   useInviteAdmin,
   ROLE_OPTIONS,
@@ -54,6 +55,13 @@ export default function InviteAdminPage() {
     if (useInitialPassword && password.length < 8) {
       return setError('Password must be at least 8 characters.');
     }
+
+    const ok = await confirmDialog({
+      title: "Invite this admin?",
+      description: `${fullName.trim()} (${email.trim().toLowerCase()}) will get access to the admin dashboard with the role and areas you chose.`,
+      confirmLabel: "Invite admin",
+    });
+    if (!ok) return;
 
     try {
       await invite.mutateAsync({

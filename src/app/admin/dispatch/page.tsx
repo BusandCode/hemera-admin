@@ -9,6 +9,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AlertTriangle, Bell, CheckCircle2, Clock, RefreshCw, Store, Truck } from 'lucide-react';
 import type { DispatchBoard, DispatchCheckout, DispatchRestaurant, DispatchWash } from '@/lib/admin/dispatch';
+import { confirmDialog } from '@/lib/confirm';
+
+const QUESTIONS: Record<string, string> = {
+  picked_up: 'Mark as collected by the rider?',
+  at_laundry: 'Mark as delivered to the laundry?',
+  out_for_delivery: 'Mark as out for delivery?',
+  delivered: 'Mark as delivered?',
+};
 
 async function setStatus(orderId: string, status: string) {
   const res = await fetch(`/api/admin/orders/${orderId}/status`, {
@@ -52,6 +60,16 @@ export default function DispatchPage() {
   });
 
   async function run(key: string, ids: string[], status: string, label: string) {
+    const ok = await confirmDialog({
+      title: QUESTIONS[status] ?? 'Update this order?',
+      description:
+        ids.length > 1
+          ? `${ids.length} orders will be updated. This changes what the customer and partner see.`
+          : 'This changes what the customer and partner see.',
+      confirmLabel: 'Yes, update',
+      tone: status === 'delivered' ? 'success' : 'info',
+    });
+    if (!ok) return;
     setBusy(key);
     let failed = 0;
     let lastError = '';

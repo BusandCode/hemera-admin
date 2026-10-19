@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/lib/confirm';
 import { useProductOptions, useSaveProduct, type ProductInput } from '@/lib/queries/products';
 import { FOOD_CATEGORIES } from '@/lib/admin/food-categories';
 import { Input } from '@/components/ui/input';
@@ -42,6 +43,12 @@ export function ProductForm({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const ok = await confirmDialog({
+      title: "Save this product?",
+      description: `${name || 'This product'} will be saved to the store menu and shown to customers if it is in stock.`,
+      confirmLabel: "Save product",
+    });
+    if (!ok) return;
     try {
       const result = await save.mutateAsync({
         store_id: storeId,

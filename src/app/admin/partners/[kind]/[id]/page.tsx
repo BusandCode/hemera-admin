@@ -74,6 +74,15 @@ export default function PartnerDetailPage() {
 
   async function toggleAccepting() {
     const next = !partner.open_now;
+    const ok = await confirmDialog({
+      title: next ? 'Start taking orders?' : 'Stop taking orders?',
+      description: next
+        ? 'Customers will be able to order from this partner again.'
+        : 'Customers won’t be able to order from this partner until it is switched back on. Orders already accepted continue.',
+      confirmLabel: next ? 'Start orders' : 'Stop orders',
+      destructive: !next,
+    });
+    if (!ok) return;
     await run(
       () => actions.setAccepting.mutateAsync(next),
       next ? 'Now accepting orders' : 'Stopped accepting orders',
