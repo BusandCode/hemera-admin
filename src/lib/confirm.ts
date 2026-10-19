@@ -194,3 +194,12 @@ export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
     root.render(h(ConfirmModal, { opts, onDone: done }));
   });
 }
+
+// Kept for components/admin/confirm-host.tsx (the previous confirmation host). That host now never
+// opens: every confirmation uses the modal above. These do nothing on purpose.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function _subscribeConfirm(..._args: any[]): () => void {
+  return () => {};
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function _resolveConfirm(..._args: any[]): void {}
