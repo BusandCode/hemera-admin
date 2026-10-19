@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { usePaymentDetail } from '@/lib/queries/payments';
 import { formatNaira, formatDateTime } from '@/lib/utils';
+import { CheckoutSplit } from '@/components/admin/checkout-split';
 
 export default function PaymentDetailPage() {
   const params = useParams<{ id: string }>();
@@ -91,6 +92,8 @@ export default function PaymentDetailPage() {
           )}
         </div>
       </div>
+
+      {payment.tx_ref && <CheckoutSplit txRef={payment.tx_ref} />}
     </div>
   );
 }

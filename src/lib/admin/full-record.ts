@@ -69,6 +69,8 @@ function orderDetails(meta: any): Record<string, unknown> {
   const lines = Array.isArray(meta.lines) ? meta.lines : [];
   return {
     reference: meta.ref ?? null,
+    restaurant: meta.store_name ?? null,
+    checkout: meta.checkout_ref ?? null,
     title: meta.title ?? null,
     items: lines.length
       ? lines.map((l: any) => `${l?.qty ?? 1} × ${l?.name ?? 'Item'}`).join(', ')
@@ -159,6 +161,7 @@ export async function getFullRecord(db: any, userId: string): Promise<RecordSect
     { key: 'withdrawals', title: 'Withdrawal requests', group: 'customer', table: 'withdrawal_requests', column: 'user_id', value: userId, order: 'created_at', limit: 50 },
     { key: 'orders', title: 'Orders', group: 'customer', table: 'orders', column: 'user_id', value: userId, order: 'created_at', limit: 50 },
     { key: 'wallet_tx', title: 'Wallet transactions', group: 'customer', table: 'wallet_transactions', column: 'user_id', value: userId, order: 'created_at', limit: 50 },
+    { key: 'checkouts', title: 'E-Chop checkouts (payment split by restaurant)', group: 'customer', table: 'checkouts', column: 'user_id', value: userId, order: 'created_at', limit: 50 },
     { key: 'transactions', title: 'E-Plan transactions', group: 'customer', table: 'transactions', column: 'user_id', value: userId, order: 'created_at', limit: 50 },
     { key: 'eplan', title: 'E-Plan plans', group: 'customer', table: 'eplan_plans', column: 'user_id', value: userId, order: 'created_at' },
     { key: 'wash_plans', title: 'E-Wash subscriptions', group: 'customer', table: 'wash_plans', column: 'user_id', value: userId, order: 'created_at' },

@@ -50,6 +50,20 @@ export default function PricingPage() {
   );
 }
 
+// Hemera's commission on E-Chop food, taken from what each restaurant is owed.
+// Added here in case the shared pricing list doesn't have it yet.
+const ALL_PRICING_GROUPS = (
+  PRICING_GROUPS.some((g) => g.keys.some((k) => (k as { key: string }).key === 'echop_commission_percent'))
+    ? PRICING_GROUPS
+    : [
+        ...PRICING_GROUPS,
+        {
+          title: 'E-Chop restaurant settlement',
+          keys: [{ key: 'echop_commission_percent', label: 'Hemera commission on food (%)', unit: 'percent' }],
+        },
+      ]
+) as unknown as typeof PRICING_GROUPS;
+
 function FeesPanel() {
   const { data, isLoading, error } = usePricing();
   const save = useSavePricing();
@@ -135,7 +149,7 @@ function FeesPanel() {
         </Button>
       </div>
 
-      {PRICING_GROUPS.map((group) => (
+      {ALL_PRICING_GROUPS.map((group) => (
         <div key={group.title} className="rounded-xl border border-neutral-200 bg-white p-5">
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-neutral-500">
             {group.title}

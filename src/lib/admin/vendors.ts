@@ -151,12 +151,13 @@ export const PAYOUT_STATUSES = ['pending', 'processing', 'paid', 'failed'] as co
 export type PayoutStatus = (typeof PAYOUT_STATUSES)[number];
 
 export function computeEarnings(
-  orders: { total_kobo: number | string | null; status: string | null }[],
+  orders: { total_kobo: number | string | null; payout_kobo?: number | string | null; status: string | null }[],
   payouts: { amount_kobo: number | string | null; status: string | null }[],
 ) {
   let earnedKobo = 0;
   for (const o of orders) {
-    if (toStage(o.status) === 'delivered') earnedKobo += Number(o.total_kobo ?? 0);
+    // What the partner is owed (food minus commission); older orders use the order total.
+    if (toStage(o.status) === 'delivered') earnedKobo += Number(o.payout_kobo ?? o.total_kobo ?? 0);
   }
   let paidOutKobo = 0;
   let pendingKobo = 0;

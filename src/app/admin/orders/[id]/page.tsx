@@ -15,6 +15,7 @@ import {
   type CanonicalOrderStatus,
 } from '@/lib/orders/status';
 import { formatNaira, formatDateTime } from '@/lib/utils';
+import { CheckoutSplit } from '@/components/admin/checkout-split';
 import { Button } from '@/components/ui/button';
 
 export default function OrderDetailPage() {
@@ -105,6 +106,10 @@ export default function OrderDetailPage() {
           </Field>
         </div>
       </div>
+
+      {(order.metadata as any)?.checkout_ref && (order.metadata as any)?.tx_ref ? (
+        <CheckoutSplit txRef={String((order.metadata as any).tx_ref)} highlightOrderId={order.id} />
+      ) : null}
 
       <div className="rounded-xl border border-neutral-200 bg-white p-6">
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-neutral-500">

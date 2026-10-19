@@ -43,7 +43,7 @@ export async function GET(
       authInfo(db, v.user_id),
       db
         .from('orders')
-        .select('id, order_type, status, total_kobo, metadata, created_at')
+        .select('id, order_type, status, total_kobo, payout_kobo, metadata, created_at')
         .eq('vendor_id', v.id)
         .order('created_at', { ascending: false }),
       db
