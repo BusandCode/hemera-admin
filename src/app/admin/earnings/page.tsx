@@ -93,10 +93,8 @@ export default function EarningsPage() {
   });
 
   const s = data?.summary;
-  const r = s?.range;
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.pageSize ?? 50)));
   const maxDay = Math.max(1, ...(s?.daily ?? []).map((d) => Number(d.amount_kobo)));
-  const rangeLabel = RANGES.find((x) => x.key === range)?.label.toLowerCase() ?? '';
 
   return (
     <div className="space-y-6">
@@ -186,29 +184,6 @@ export default function EarningsPage() {
             {x.label}
           </button>
         ))}
-      </div>
-
-      {/* Breakdown */}
-      <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-sm font-semibold text-neutral-900">Breakdown ({rangeLabel})</p>
-          <p className="text-xs text-neutral-500">{r?.count ?? 0} entr{r?.count === 1 ? 'y' : 'ies'}</p>
-        </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <Flow label="Customers paid" value={naira(r?.paid_kobo)} />
-          <Flow label="Partners get" value={naira(r?.partner_kobo)} />
-          <Flow label="Hemera keeps" value={naira(r?.amount_kobo)} strong />
-        </div>
-
-        <dl className="mt-5 grid gap-x-8 gap-y-3 border-t border-neutral-100 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <Line label="Commission from partners" value={naira(r?.commission_kobo)} />
-          <Line label="Delivery, pickup & service fees" value={naira(r?.fees_kobo)} />
-          <Line label="Subscriptions" value={naira(r?.subscriptions_kobo)} />
-          <Line label="Discounts Hemera paid for" value={r?.discount_kobo ? naira(-r.discount_kobo) : naira(0)} muted />
-          <Line label="From E-Chop" value={naira(r?.echop_kobo)} />
-          <Line label="From E-Wash" value={naira(r?.ewash_kobo)} />
-        </dl>
       </div>
 
       {/* Entries */}
@@ -309,24 +284,6 @@ export default function EarningsPage() {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-function Flow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div className={`rounded-xl px-4 py-3 ${strong ? 'bg-emerald-50 ring-1 ring-emerald-100' : 'bg-neutral-50'}`}>
-      <p className="text-xs uppercase tracking-wider text-neutral-500">{label}</p>
-      <p className={`mt-1 text-xl font-semibold ${strong ? 'text-emerald-700' : 'text-neutral-900'}`}>{value}</p>
-    </div>
-  );
-}
-
-function Line({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-neutral-500">{label}</dt>
-      <dd className={`font-medium ${muted ? 'text-neutral-500' : 'text-neutral-900'}`}>{value}</dd>
     </div>
   );
 }
