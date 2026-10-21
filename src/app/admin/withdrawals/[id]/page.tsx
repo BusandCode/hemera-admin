@@ -33,15 +33,15 @@ export default function WithdrawalDetailPage() {
 
   async function handleApprove() {
     const ok = await confirmDialog({
-      title: 'Approve this withdrawal?',
-      description: `${formatNaira(w.amount_kobo)} will be released for payout to ${w.user_name ?? 'the user'}.`,
-      confirmLabel: 'Approve',
+      title: 'Mark this withdrawal as paid?',
+      description: `Only approve after you have sent ${formatNaira(w.amount_kobo)} to ${w.account_name ?? w.user_name ?? 'the customer'}${w.bank_name ? ` (${w.bank_name}${w.account_number ? ` · ${w.account_number}` : ''})` : ''}.\nThe request will be marked as paid and the customer notified.`,
+      confirmLabel: 'Yes, I sent it',
     });
     if (!ok) return;
     setActionError('');
     try {
       await actions.approve.mutateAsync();
-      toast.success('Withdrawal approved');
+      toast.success('Withdrawal marked as paid');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Approve failed.';
       setActionError(msg);
@@ -57,7 +57,7 @@ export default function WithdrawalDetailPage() {
     }
     const ok = await confirmDialog({
       title: 'Reject this withdrawal?',
-      description: 'The user will see your reason. This cannot be undone.',
+      description: 'The money goes back into the customer\'s Hemera wallet and they will see your reason. This cannot be undone.',
       confirmLabel: 'Reject',
       destructive: true,
     });
@@ -143,7 +143,7 @@ export default function WithdrawalDetailPage() {
               className="bg-emerald-600 text-white hover:bg-emerald-700"
             >
               <CheckCircle2 className="mr-2 h-4 w-4" />
-              {actions.approve.isPending ? 'Approving…' : 'Approve'}
+              {actions.approve.isPending ? 'Saving…' : 'Approve (money sent)'}
             </Button>
             <Button
               onClick={() => {

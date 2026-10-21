@@ -25,6 +25,13 @@ type Summary = {
     count: number;
   };
   in_progress: { amount_kobo: number; count: number };
+  cash?: {
+    in_kobo: number;
+    partners_paid_kobo: number;
+    customers_paid_kobo: number;
+    owed_partners_kobo: number;
+    customer_wallets_kobo: number;
+  };
   daily: { day: string; amount_kobo: number }[];
 };
 
@@ -170,6 +177,26 @@ export default function EarningsPage() {
         </div>
       </div>
 
+      {/* Hemera account: money that really came in and went out */}
+      {s?.cash && (
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-sm font-semibold text-neutral-900">Hemera account (money in − money paid out)</p>
+            <p className="text-xs text-neutral-500">Goes down when you approve a partner payout or a customer withdrawal.</p>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <CashTile label="In the account" value={naira(s.cash.in_kobo - s.cash.partners_paid_kobo - s.cash.customers_paid_kobo)} strong />
+            <CashTile label="Payments received" value={naira(s.cash.in_kobo)} />
+            <CashTile label="Paid to partners" value={naira(-s.cash.partners_paid_kobo)} />
+            <CashTile label="Paid to customers" value={naira(-s.cash.customers_paid_kobo)} />
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <CashTile label="Still owed to partners" value={naira(s.cash.owed_partners_kobo)} muted />
+            <CashTile label="In customer wallets (incl. pending withdrawals)" value={naira(s.cash.customer_wallets_kobo)} muted />
+          </div>
+        </div>
+      )}
+
       {/* Range */}
       <div className="flex flex-wrap items-center gap-2">
         {RANGES.map((x) => (
@@ -284,6 +311,15 @@ export default function EarningsPage() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function CashTile({ label, value, strong, muted }: { label: string; value: string; strong?: boolean; muted?: boolean }) {
+  return (
+    <div className={`rounded-xl px-4 py-3 ${strong ? 'bg-[#0B1020] text-white' : 'bg-neutral-50'}`}>
+      <p className={`text-xs uppercase tracking-wider ${strong ? 'text-white/60' : 'text-neutral-500'}`}>{label}</p>
+      <p className={`mt-1 text-lg font-semibold ${strong ? 'text-white' : muted ? 'text-neutral-600' : 'text-neutral-900'}`}>{value}</p>
     </div>
   );
 }
