@@ -54,6 +54,32 @@ export default function PricingPage() {
 // pricing list doesn't have them yet (anything it already has isn't shown twice).
 const EXTRA_PRICING_GROUPS = [
   {
+    title: 'E-Wash pay-per-order prices (₦ per piece) — what customers are charged',
+    keys: [
+      { key: 'wash_men_shirt', label: "Men's Shirt", unit: 'naira' },
+      { key: 'wash_men_trousers', label: "Men's Trousers", unit: 'naira' },
+      { key: 'wash_men_native', label: "Men's Native", unit: 'naira' },
+      { key: 'wash_men_tshirt', label: "Men's T-shirt", unit: 'naira' },
+      { key: 'wash_women_dress', label: "Women's Dress", unit: 'naira' },
+      { key: 'wash_women_blouse', label: "Women's Blouse", unit: 'naira' },
+      { key: 'wash_women_trousers', label: "Women's Trousers", unit: 'naira' },
+      { key: 'wash_women_gown', label: "Women's Gown", unit: 'naira' },
+      { key: 'wash_suit', label: "Men's Suit (per piece)", unit: 'naira' },
+      { key: 'wash_underwear', label: 'Underwear', unit: 'naira' },
+      { key: 'wash_blanket', label: 'Blanket', unit: 'naira' },
+      { key: 'wash_duvet', label: 'Duvet', unit: 'naira' },
+      { key: 'wash_curtains', label: 'Curtains', unit: 'naira' },
+    ],
+  },
+  {
+    title: 'E-Wash fees (₦ per order)',
+    keys: [
+      { key: 'laundry_dispatch_fee', label: 'Pickup & delivery fee', unit: 'naira' },
+      { key: 'laundry_service_charge', label: 'Service charge', unit: 'naira' },
+      { key: 'laundry_express_fee', label: 'Express fee', unit: 'naira' },
+    ],
+  },
+  {
     title: 'Partner settlement (Hemera commission)',
     keys: [
       { key: 'echop_commission_percent', label: 'Hemera commission on food (%)', unit: 'percent' },
