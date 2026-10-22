@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
     const [authUsers, profilesRes, vendorsRes] = await Promise.all([
       listAllAuthUsers(db),
       db.from('profiles').select('id, full_name, phone, gender, photo_url, created_at'),
-      db.from('vendors').select('user_id, business_name, phone'),
+      db.from('vendors').select('user_id, business_name, business_phone, state, lga, logo_url'),
     ]);
     if (profilesRes.error) return NextResponse.json({ error: profilesRes.error.message }, { status: 500 });
 
@@ -65,9 +65,10 @@ export async function GET(request: NextRequest) {
         full_name:
           p?.full_name ?? (u.user_metadata?.full_name as string | undefined) ?? v?.business_name ?? null,
         email: (u.email as string | undefined) ?? null,
-        phone: p?.phone ?? v?.phone ?? (u.phone as string | undefined) ?? null,
-        gender: p?.gender ?? null,
-        photo_url: p?.photo_url ?? null,
+        phone: p?.phone || v?.business_phone || (u.phone as string | undefined) || null,
+        gender: v ? null : p?.gender ?? null,          // partners never enter a gender
+        photo_url: p?.photo_url || v?.logo_url || null,
+        business_name: (v?.business_name as string | undefined) ?? null,
         state: null as string | null,
         lga: null as string | null,
         wallet_balance_kobo: 0,
@@ -116,9 +117,11 @@ export async function GET(request: NextRequest) {
         if (!addrBy.has(a.user_id) && (a.state || a.lga)) addrBy.set(a.user_id, a);
       }
       for (const r of pageRows) {
+        const v = vendorBy.get(r.id);
         r.wallet_balance_kobo = walletBy.get(r.id) ?? 0;
-        r.state = addrBy.get(r.id)?.state ?? null;
-        r.lga = addrBy.get(r.id)?.lga ?? null;
+        // Partners without a saved address use their business location.
+        r.state = addrBy.get(r.id)?.state ?? v?.state ?? null;
+        r.lga = addrBy.get(r.id)?.lga ?? v?.lga ?? null;
       }
     }
 

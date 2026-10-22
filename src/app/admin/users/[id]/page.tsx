@@ -24,6 +24,11 @@ export default function UserDetailPage() {
   }
 
   const { user, addresses, recent_orders, recent_payments } = data;
+  // Partner (Hemera Business) accounts: show business details, not customer ones like gender.
+  const partner = (data as { partner?: PartnerInfo | null }).partner ?? null;
+  const photo = (user as { photo_url?: string | null }).photo_url ?? null;
+  const showCustomerCards =
+    !partner || addresses.length > 0 || recent_orders.length > 0 || recent_payments.length > 0;
 
   return (
     <div className="space-y-6">
@@ -37,19 +42,26 @@ export default function UserDetailPage() {
 
       <div className="rounded-xl border border-neutral-200 bg-white p-6">
         <div className="flex items-start gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E23A2E] text-lg font-bold text-white">
-            {(user.full_name ?? 'U')
-              .split(' ')
-              .map((w) => w[0])
-              .join('')
-              .slice(0, 2)
-              .toUpperCase()}
-          </div>
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photo} alt="" className={`h-14 w-14 object-cover ${partner ? 'rounded-xl' : 'rounded-full'}`} />
+          ) : (
+            <div className={`flex h-14 w-14 items-center justify-center bg-[#E23A2E] text-lg font-bold text-white ${partner ? 'rounded-xl' : 'rounded-full'}`}>
+              {((partner?.business_name ?? user.full_name) ?? 'U')
+                .split(' ')
+                .map((w) => w[0])
+                .join('')
+                .slice(0, 2)
+                .toUpperCase()}
+            </div>
+          )}
           <div className="flex-1">
             <h1 className="text-xl font-semibold text-neutral-900">
-              {user.full_name ?? 'Unnamed user'}
+              {partner?.business_name ?? user.full_name ?? 'Unnamed user'}
             </h1>
-            <p className="text-sm text-neutral-500">{user.email ?? '—'}</p>
+            <p className="text-sm text-neutral-500">
+              {partner ? `${user.full_name ?? 'Owner'} · ${user.email ?? '—'}` : user.email ?? '—'}
+            </p>
             <div className="mt-2">
               <RoleBadges roles={(user as { roles?: RoleBadge[] }).roles} />
             </div>
@@ -58,12 +70,29 @@ export default function UserDetailPage() {
                 <span className="text-neutral-500">Phone: </span>
                 <span className="text-neutral-900">{user.phone ?? '—'}</span>
               </div>
-              <div>
-                <span className="text-neutral-500">Gender: </span>
-                <span className="text-neutral-900 capitalize">
-                  {user.gender ?? '—'}
-                </span>
-              </div>
+              {partner ? (
+                <>
+                  <div>
+                    <span className="text-neutral-500">Business email: </span>
+                    <span className="text-neutral-900">{partner.business_email ?? '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-neutral-500">Address: </span>
+                    <span className="text-neutral-900">{partner.address ?? '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-neutral-500">Partner: </span>
+                    <span className="text-neutral-900 capitalize">{partner.kind_label} · {partner.status}</span>
+                  </div>
+                </>
+              ) : (
+                <div>
+                  <span className="text-neutral-500">Gender: </span>
+                  <span className="text-neutral-900 capitalize">
+                    {user.gender ?? '—'}
+                  </span>
+                </div>
+              )}
               <div>
                 <span className="text-neutral-500">Location: </span>
                 <span className="text-neutral-900">
@@ -78,17 +107,27 @@ export default function UserDetailPage() {
               </div>
             </div>
           </div>
-          <div className="text-right">
-            <p className="text-xs uppercase tracking-wider text-neutral-500">
-              Wallet
-            </p>
-            <p className="text-2xl font-semibold text-neutral-900">
-              {formatNaira(user.wallet_balance_kobo)}
-            </p>
-          </div>
+          {partner ? (
+            <Link
+              href={`/admin/partners/${partner.category === 'ewash' ? 'ewash' : 'echop'}/${partner.id}`}
+              className="shrink-0 rounded-lg bg-[#0B1020] px-4 py-2 text-sm font-medium text-white hover:bg-[#1C2440]"
+            >
+              Open partner page
+            </Link>
+          ) : (
+            <div className="text-right">
+              <p className="text-xs uppercase tracking-wider text-neutral-500">
+                Wallet
+              </p>
+              <p className="text-2xl font-semibold text-neutral-900">
+                {formatNaira(user.wallet_balance_kobo)}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
+      {showCustomerCards && (
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Addresses">
           {addresses.length === 0 ? (
@@ -186,6 +225,7 @@ export default function UserDetailPage() {
           )}
         </Card>
       </div>
+      )}
 
       <div className="space-y-3">
         <div>
@@ -200,6 +240,20 @@ export default function UserDetailPage() {
     </div>
   );
 }
+
+type PartnerInfo = {
+  id: string;
+  business_name: string | null;
+  category: string | null;
+  kind_label: string;
+  status: string | null;
+  business_email: string | null;
+  business_phone: string | null;
+  address: string | null;
+  state: string | null;
+  lga: string | null;
+  logo_url: string | null;
+};
 
 function Card({
   title,

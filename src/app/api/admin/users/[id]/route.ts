@@ -30,19 +30,21 @@ export async function GET(
     if (!profileResult.data && !authUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
+    // Partner (Hemera Business) details, used when the customer profile doesn't have them.
     const { data: vendorRow } = await db
       .from('vendors')
-      .select('business_name, phone')
+      .select('id, business_name, category, status, business_phone, business_email, address, state, lga, logo_url, created_at')
       .eq('user_id', id)
       .maybeSingle();
+    const v = (vendorRow ?? null) as any;
 
     const profile = profileResult.data ?? {
       id,
-      full_name: (authUser?.user_metadata?.full_name as string | undefined) ?? (vendorRow as any)?.business_name ?? null,
-      phone: (vendorRow as any)?.phone ?? authUser?.phone ?? null,
+      full_name: (authUser?.user_metadata?.full_name as string | undefined) ?? v?.business_name ?? null,
+      phone: v?.business_phone ?? authUser?.phone ?? null,
       gender: null,
       photo_url: null,
-      created_at: authUser?.created_at,
+      created_at: authUser?.created_at ?? v?.created_at,
     };
     const roles = (await getUserRoles(db, [id])).get(id) ?? [];
 
@@ -82,16 +84,33 @@ export async function GET(
         id: profile.id,
         full_name: profile.full_name,
         email: authData?.email ?? null,
-        phone: profile.phone,
-        gender: profile.gender,
-        photo_url: profile.photo_url,
-        state: defaultAddr?.state ?? null,
-        lga: defaultAddr?.lga ?? null,
+        phone: profile.phone || v?.business_phone || null,
+        gender: v ? null : profile.gender,
+        photo_url: profile.photo_url || v?.logo_url || null,
+        // Partners: their business location when they have no saved delivery address.
+        state: defaultAddr?.state ?? v?.state ?? null,
+        lga: defaultAddr?.lga ?? v?.lga ?? null,
+        address: v?.address ?? null,
         wallet_balance_kobo: Number(walletResult.data?.balance_kobo ?? 0),
         status: banned ? 'suspended' : 'active',
         roles,
         created_at: profile.created_at,
       },
+      partner: v
+        ? {
+            id: v.id,
+            business_name: v.business_name,
+            category: v.category,
+            kind_label: v.category === 'ewash' ? 'E-Wash' : 'E-Chop',
+            status: v.status,
+            business_email: v.business_email || null,
+            business_phone: v.business_phone || null,
+            address: v.address || null,
+            state: v.state || null,
+            lga: v.lga || null,
+            logo_url: v.logo_url || null,
+          }
+        : null,
       addresses,
       recent_orders: (ordersResult.data ?? []).map((o: any) => ({
         id: o.id,

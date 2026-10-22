@@ -150,7 +150,7 @@ export default function UsersPage() {
                     {u.full_name ?? 'Unnamed'}
                   </Link>
                   <div className="text-xs capitalize text-neutral-500">
-                    {u.gender ?? '—'}
+                    {(u as { business_name?: string | null }).business_name ?? u.gender ?? '—'}
                   </div>
                 </td>
                 <td className="px-4 py-3">
