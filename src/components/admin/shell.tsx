@@ -28,6 +28,7 @@ import {
   UserX,
   Truck,
   PiggyBank,
+  Banknote,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { createClient } from '@/lib/supabase/client';
@@ -59,7 +60,8 @@ const NAV: NavItem[] = [
   { label: 'E-Wash Subscribers', href: '/admin/subscribers', icon: Repeat, scope: 'ewash' },
   { label: 'E-Plan Orders', href: '/admin/eplan', icon: Gift, scope: 'eplan' },
   { label: 'Payments', href: '/admin/payments', icon: CreditCard, scope: 'finance' },
-  { label: 'Withdrawals', href: '/admin/withdrawals', icon: Wallet, scope: 'finance' },
+  { label: 'Customer Withdrawals', href: '/admin/withdrawals', icon: Wallet, scope: 'finance' },
+  { label: 'Partner Withdrawals', href: '/admin/partner-payouts', icon: Banknote, scope: 'finance' },
   { label: 'Hemera Earnings', href: '/admin/earnings', icon: PiggyBank, scope: 'finance' },
   { label: 'Partner Requests', href: '/admin/partner-requests', icon: Inbox, anyScope: ['vendors', 'food', 'ewash'] },
   { label: 'E-Wash', href: '/admin/partners/ewash', icon: Shirt, scope: 'ewash' },

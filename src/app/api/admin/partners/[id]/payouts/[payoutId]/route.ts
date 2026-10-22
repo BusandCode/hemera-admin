@@ -48,7 +48,7 @@ export async function PATCH(
 
     const { data: updated, error } = await db
       .from('vendor_payouts')
-      .update({ status: next })
+      .update(next === 'paid' ? { status: next, paid_at: new Date().toISOString() } : { status: next })
       .eq('id', payoutId)
       .eq('status', payout.status) // nobody else changed it meanwhile
       .select('id')

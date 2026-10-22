@@ -25,6 +25,13 @@ type Summary = {
     count: number;
   };
   in_progress: { amount_kobo: number; count: number };
+  partners?: {
+    pending_kobo: number;
+    earned_kobo: number;
+    paid_kobo: number;
+    requested_kobo: number;
+    requests: number;
+  };
   cash?: {
     in_kobo: number;
     partners_paid_kobo: number;
@@ -194,6 +201,28 @@ export default function EarningsPage() {
             <CashTile label="Still owed to partners" value={naira(s.cash.owed_partners_kobo)} muted />
             <CashTile label="In customer wallets (incl. pending withdrawals)" value={naira(s.cash.customer_wallets_kobo)} muted />
           </div>
+          {s.partners && (
+            <>
+              <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-neutral-500">Partners (restaurants & laundries)</p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <CashTile label="Pending (orders not delivered yet)" value={naira(s.partners.pending_kobo)} muted />
+                <CashTile
+                  label="Available in partner wallets"
+                  value={naira(Math.max(0, s.partners.earned_kobo - s.partners.paid_kobo - s.partners.requested_kobo))}
+                />
+                <CashTile
+                  label={`Withdrawal requests (${s.partners.requests})`}
+                  value={naira(s.partners.requested_kobo)}
+                />
+                <CashTile label="Paid out to partners" value={naira(s.partners.paid_kobo)} />
+              </div>
+              {s.partners.requests > 0 && (
+                <a href="/admin/partner-payouts" className="mt-2 inline-block text-xs font-medium text-[#E23A2E] hover:underline">
+                  Review partner withdrawal requests →
+                </a>
+              )}
+            </>
+          )}
         </div>
       )}
 

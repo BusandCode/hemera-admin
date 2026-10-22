@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { ImageUploader } from '@/components/admin/image-uploader';
+import { EWashPricesPanel } from '@/components/admin/ewash-prices';
 
 type Tab = 'current' | 'plans' | 'history';
 
@@ -43,7 +44,12 @@ export default function PricingPage() {
         ))}
       </div>
 
-      {tab === 'current' && <FeesPanel />}
+      {tab === 'current' && (
+        <>
+          <FeesPanel />
+          <EWashPricesPanel />
+        </>
+      )}
       {tab === 'plans' && <PlansPanel />}
       {tab === 'history' && <HistoryPanel />}
     </div>
@@ -80,10 +86,19 @@ const EXTRA_PRICING_GROUPS = [
     ],
   },
   {
-    title: 'Partner settlement (Hemera commission)',
+    title: 'E-Chop commission (per restaurant in each order)',
     keys: [
-      { key: 'echop_commission_percent', label: 'Hemera commission on food (%)', unit: 'percent' },
-      { key: 'ewash_commission_percent', label: 'Hemera commission on laundry items (%)', unit: 'percent' },
+      { key: 'echop_commission_threshold', label: 'Food total threshold (₦)', unit: 'naira' },
+      { key: 'echop_commission_below', label: 'Hemera commission when food is below the threshold (₦)', unit: 'naira' },
+      { key: 'echop_commission_above', label: 'Hemera commission when food is the threshold or more (₦)', unit: 'naira' },
+    ],
+  },
+  {
+    title: 'E-Wash fees (₦ per order)',
+    keys: [
+      { key: 'laundry_dispatch_fee', label: 'Pickup & delivery fee', unit: 'naira' },
+      { key: 'laundry_service_charge', label: 'Service charge', unit: 'naira' },
+      { key: 'laundry_express_fee', label: 'Express fee', unit: 'naira' },
     ],
   },
   {
@@ -99,12 +114,27 @@ const EXTRA_PRICING_GROUPS = [
 const KNOWN_PRICING_KEYS = new Set(
   PRICING_GROUPS.flatMap((g) => g.keys.map((k) => (k as { key: string }).key)),
 );
+// Laundry item prices and commissions have their own table below (EWashPricesPanel), and the
+// old % commissions are no longer used. Each setting is shown once.
+const RETIRED = (key: string) =>
+  key.startsWith('wash_') || key === 'echop_commission_percent' || key === 'ewash_commission_percent';
+const SHOWN = new Set<string>();
 const ALL_PRICING_GROUPS = [
   ...PRICING_GROUPS,
   ...EXTRA_PRICING_GROUPS
     .map((g) => ({ ...g, keys: g.keys.filter((k) => !KNOWN_PRICING_KEYS.has(k.key)) }))
     .filter((g) => g.keys.length > 0),
-] as unknown as typeof PRICING_GROUPS;
+]
+  .map((g: any) => ({
+    ...g,
+    keys: g.keys.filter((k: any) => {
+      const key = String(k.key);
+      if (RETIRED(key) || SHOWN.has(key)) return false;
+      SHOWN.add(key);
+      return true;
+    }),
+  }))
+  .filter((g: any) => g.keys.length > 0) as unknown as typeof PRICING_GROUPS;
 
 function FeesPanel() {
   const { data, isLoading, error } = usePricing();
