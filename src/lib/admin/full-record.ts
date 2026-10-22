@@ -169,10 +169,37 @@ export async function getFullRecord(db: any, userId: string): Promise<RecordSect
     { key: 'notif_settings', title: 'Notification settings', group: 'customer', table: 'notification_settings', column: 'user_id', value: userId },
     { key: 'support', title: 'Support chat', group: 'customer', table: 'support_messages', column: 'user_id', value: userId, order: 'created_at', limit: 30 },
   ];
-  sections.push(...((await Promise.all(customer.map((s) => readSection(db, s)))).filter(Boolean) as RecordSection[]));
-
-  // Partner (Hemera Business)
+  // Partner (Hemera Business)?
   const { data: vendor } = await db.from('vendors').select('*').eq('user_id', userId).maybeSingle();
+  const role = String(u?.user_metadata?.role ?? '').toLowerCase();
+  const isPartner = !!vendor || role === 'vendor' || role === 'partner';
+
+  const customerSections = (await Promise.all(customer.map((s) => readSection(db, s)))).filter(Boolean) as RecordSection[];
+  if (!isPartner) {
+    sections.push(...customerSections);
+  } else {
+    // Every login gets a basic profile (and sometimes an empty wallet) automatically. For a partner
+    // that is not customer activity: show the profile with the account, and customer sections
+    // only when there is real customer data in them.
+    for (const s of customerSections) {
+      if (s.key === 'profile') {
+        sections.push({
+          ...s,
+          title: 'Basic profile (created with the login)',
+          group: 'account',
+          rows: s.rows.map((r) => {
+            const { referral_code: _r, ...rest } = r as Record<string, unknown>;
+            return rest;
+          }),
+        });
+        continue;
+      }
+      if (s.key === 'notif_settings') continue;
+      const rows = s.key === 'wallet' ? s.rows.filter((r) => Number((r as any).balance_kobo ?? 0) !== 0) : s.rows;
+      if (rows.length) sections.push({ ...s, rows });
+    }
+  }
+
   if (vendor) {
     sections.push({ key: 'vendor', title: 'Business', group: 'partner', rows: [readable(stripSecrets(vendor))] });
     const partner: Spec[] = [
