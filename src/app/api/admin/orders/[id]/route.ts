@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin, requireAdminOrThrow } from '@/lib/auth-server';
 import { normalizeOrderStatus, isSubscriptionOrder } from '@/lib/orders/status';
+import { canonicalStatus } from '@/lib/orders/admin-steps';
+import { contactFor } from '@/lib/admin/order-contacts';
 
 export async function GET(
   _request: NextRequest,
@@ -29,7 +31,11 @@ export async function GET(
       db.auth.admin.getUserById(order.user_id),
     ]);
 
-    const metadata = (order.metadata ?? {}) as Record<string, unknown>;
+    // Address / email live in order_contacts (private to the customer); add them back for admin.
+    const metadata = {
+      ...((order.metadata ?? {}) as Record<string, unknown>),
+      ...(await contactFor(db, order.id)),
+    } as Record<string, unknown>;
     const rawLines = Array.isArray(metadata.lines) ? metadata.lines : [];
 
     return NextResponse.json({
@@ -38,7 +44,7 @@ export async function GET(
         ref: (metadata.ref as string | undefined) ?? null,
         order_type: order.order_type,
         status: order.status,
-        canonical_status: normalizeOrderStatus(order.status, order.order_type),
+        canonical_status: canonicalStatus(order.status, order.order_type),
         total_kobo: Number(order.total_kobo ?? 0),
         user_id: order.user_id,
         user_name: profileResult.data?.full_name ?? null,

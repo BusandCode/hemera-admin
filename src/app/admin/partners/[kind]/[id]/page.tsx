@@ -47,7 +47,8 @@ export default function PartnerDetailPage() {
   const { partner, stats, earnings, orders, payouts, bank_accounts, store, products } = data;
   const isEchop = partner.type === 'echop';
   const backHref = `/admin/partners/${partner.type}`;
-  const approved = partner.status === 'active' || partner.status === 'suspended';
+  const deleted = !!partner.deleted_at;
+  const approved = !deleted && (partner.status === 'active' || partner.status === 'suspended');
 
   async function run<T>(fn: () => Promise<T>, success: string) {
     try {
@@ -93,7 +94,7 @@ export default function PartnerDetailPage() {
     const ok = await confirmDialog({
       title: `Delete ${partner.name}?`,
       description:
-        'Their business record is removed. Their login stays. Suspend is usually the better choice.',
+        'They can no longer use Hemera Business (they see “Account suspended”) and customers can’t order from them. You can restore them any time from the Deleted tab.',
       confirmLabel: 'Delete',
       destructive: true,
     });
@@ -105,6 +106,16 @@ export default function PartnerDetailPage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Delete failed.');
     }
+  }
+
+  async function restore() {
+    const ok = await confirmDialog({
+      title: `Restore ${partner.name}?`,
+      description: 'They can sign in to Hemera Business again. Taking orders stays off until it is switched on.',
+      confirmLabel: 'Restore',
+    });
+    if (!ok) return;
+    await run(() => actions.restore.mutateAsync(), 'Partner restored');
   }
 
   async function payout(payoutId: string, status: 'processing' | 'paid' | 'failed', amount: number) {
@@ -214,7 +225,7 @@ export default function PartnerDetailPage() {
                 <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
                   {partner.kind_label}
                 </span>
-                <StatusPill status={partner.status} />
+                <StatusPill status={deleted ? 'deleted' : partner.status} />
               </div>
               <p className="mt-1 text-sm text-neutral-500">
                 {partner.owner_name ?? '—'}
@@ -264,6 +275,18 @@ export default function PartnerDetailPage() {
             </div>
           )}
         </div>
+
+        {deleted && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
+            <p className="text-sm text-red-800">
+              Deleted on {formatDate(partner.deleted_at as string)}. In Hemera Business they see “Account suspended”,
+              and customers can’t order from them.
+            </p>
+            <Button size="sm" onClick={restore} disabled={actions.restore.isPending}>
+              Restore partner
+            </Button>
+          </div>
+        )}
 
         <div className="mt-6 flex gap-1 overflow-x-auto border-b border-neutral-100">
           {TABS.map((t) => (

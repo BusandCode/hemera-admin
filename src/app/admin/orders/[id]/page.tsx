@@ -72,9 +72,9 @@ export default function OrderDetailPage() {
                 {order.ref ?? order.id.slice(0, 8)}
               </h1>
               <span
-                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${ORDER_STATUS_STYLES[current]}`}
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${ORDER_STATUS_STYLES[current] ?? 'bg-blue-50 text-blue-700 ring-blue-200'}`}
               >
-                {ORDER_STATUS_LABELS[current]}
+                {stepLabel(current)}
               </span>
             </div>
             <p className="mt-1 text-sm text-neutral-500">
@@ -141,7 +141,7 @@ export default function OrderDetailPage() {
         )}
 
         <p className="mt-4 text-xs text-neutral-500">
-          Current status is <strong>{ORDER_STATUS_LABELS[current]}</strong>. Changes
+          Current status is <strong>{stepLabel(current)}</strong>. Changes
           are logged and reflect in the mobile app immediately.
         </p>
       </div>

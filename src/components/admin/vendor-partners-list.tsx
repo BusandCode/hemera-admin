@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { confirmDialog } from '@/lib/confirm';
 import { usePartnersList, type PartnerType } from '@/lib/queries/vendor-partners';
 import { formatDate } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 
-const STATUS_TABS = ['all', 'active', 'suspended'] as const;
+const STATUS_TABS = ['all', 'active', 'suspended', 'deleted'] as const;
 type StatusKey = (typeof STATUS_TABS)[number];
 
 const COPY: Record<PartnerType, { title: string; subtitle: string; empty: string }> = {
@@ -32,6 +35,41 @@ export function VendorPartnersList({ type }: { type: PartnerType }) {
   const totals = data?.totals ?? { total: 0, active: 0, suspended: 0, open_now: 0 };
   const copy = COPY[type];
   const isEchop = type === 'echop';
+  const qc = useQueryClient();
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function call(id: string, url: string, method: string, done: string) {
+    setBusyId(id);
+    try {
+      const res = await fetch(url, { method, credentials: 'same-origin' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((body as any)?.error ?? `Request failed (${res.status})`);
+      toast.success(done);
+      await qc.invalidateQueries();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Something went wrong.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function restore(p: { id: string; name: string }) {
+    const ok = await confirmDialog({
+      title: `Restore ${p.name}?`,
+      description: 'They can sign in to Hemera Business again. Taking orders stays off until it is switched on.',
+      confirmLabel: 'Restore',
+    });
+    if (ok) await call(p.id, `/api/admin/partners/${p.id}/restore`, 'POST', 'Partner restored');
+  }
+
+  async function allowAgain(p: { id: string; name: string; user_id?: string }) {
+    const ok = await confirmDialog({
+      title: `Let ${p.name} register again?`,
+      description: 'This business record was erased by the old Delete button, so it can’t be restored. They will be able to register their business again in Hemera Business (it goes to Partner Requests).',
+      confirmLabel: 'Allow',
+    });
+    if (ok && p.user_id) await call(p.id, `/api/admin/partners/removed/${p.user_id}`, 'DELETE', 'They can register again');
+  }
 
   return (
     <div className="space-y-6">
@@ -109,20 +147,27 @@ export function VendorPartnersList({ type }: { type: PartnerType }) {
             {!isLoading && !error && rows.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-4 py-12 text-center text-neutral-500">
-                  {search || status !== 'all' ? 'No partners match your filters.' : copy.empty}
+                  {status === 'deleted' ? 'No deleted partners.' : search || status !== 'all' ? 'No partners match your filters.' : copy.empty}
                 </td>
               </tr>
             )}
             {rows.map((p) => (
               <tr key={p.id} className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50">
                 <td className="px-4 py-3">
-                  <Link
-                    href={`/admin/partners/${type}/${p.id}`}
-                    className="flex items-center gap-3 font-medium text-neutral-900 hover:text-[#E23A2E]"
-                  >
-                    <Avatar name={p.name} url={p.logo_url} />
-                    {p.name}
-                  </Link>
+                  {p.removed ? (
+                    <span className="flex items-center gap-3 font-medium text-neutral-900">
+                      <Avatar name={p.name} url={null} />
+                      {p.name}
+                    </span>
+                  ) : (
+                    <Link
+                      href={`/admin/partners/${type}/${p.id}`}
+                      className="flex items-center gap-3 font-medium text-neutral-900 hover:text-[#E23A2E]"
+                    >
+                      <Avatar name={p.name} url={p.logo_url} />
+                      {p.name}
+                    </Link>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <div className="text-neutral-900">{p.phone ?? '—'}</div>
@@ -165,10 +210,22 @@ export function VendorPartnersList({ type }: { type: PartnerType }) {
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <StatusPill status={p.status} />
+                  <StatusPill status={p.deleted_at ? 'deleted' : p.status} />
+                  {p.deleted_at ? (
+                    <div className="mt-1.5">
+                      <button
+                        type="button"
+                        disabled={busyId === p.id}
+                        onClick={() => (p.removed ? allowAgain(p) : restore(p))}
+                        className="rounded-md border border-neutral-200 px-2 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                      >
+                        {p.removed ? 'Let them register again' : 'Restore'}
+                      </button>
+                    </div>
+                  ) : null}
                 </td>
                 <td className="px-4 py-3 text-xs text-neutral-500">
-                  {p.approved_at ? formatDate(p.approved_at) : '—'}
+                  {p.deleted_at ? `Deleted ${formatDate(p.deleted_at)}` : p.approved_at ? formatDate(p.approved_at) : '—'}
                 </td>
               </tr>
             ))}
@@ -220,6 +277,8 @@ export function StatusPill({ status }: { status: string }) {
   const styles =
     status === 'active'
       ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+      : status === 'deleted'
+        ? 'bg-neutral-100 text-neutral-600 ring-neutral-300'
       : status === 'pending'
         ? 'bg-amber-50 text-amber-700 ring-amber-200'
         : 'bg-red-50 text-red-700 ring-red-200';

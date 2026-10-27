@@ -4,7 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export type PartnerType = 'ewash' | 'echop';
-export type PartnerStatus = 'pending' | 'active' | 'suspended' | 'rejected';
+export type PartnerStatus = 'pending' | 'active' | 'suspended' | 'rejected' | 'deleted';
 
 export type PartnerListRow = {
   id: string;
@@ -22,6 +22,11 @@ export type PartnerListRow = {
   menu_item_count: number;
   approved_at: string | null;
   created_at: string;
+  /** Set when the partner was deleted (they can be restored). */
+  deleted_at?: string | null;
+  /** Erased by the old Delete button: can't be restored, only allowed to register again. */
+  removed?: boolean;
+  user_id?: string;
 };
 
 export type PartnerDetail = {
@@ -45,6 +50,7 @@ export type PartnerDetail = {
     rejection_reason: string | null;
     approved_at: string | null;
     created_at: string;
+    deleted_at?: string | null;
   };
   stats: { total: number; new: number; active: number; delivered: number; cancelled: number };
   earnings: { earnedKobo: number; pendingKobo: number; paidOutKobo: number; availableKobo: number };
@@ -108,7 +114,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 
 export function usePartnersList(params: {
   type: PartnerType;
-  status: 'all' | 'active' | 'suspended';
+  status: 'all' | 'active' | 'suspended' | 'deleted';
   search: string;
 }) {
   const qs = new URLSearchParams({ type: params.type, status: params.status, search: params.search });
@@ -167,5 +173,10 @@ export function usePartnerDetailActions(id: string) {
     onSuccess: refresh,
   });
 
-  return { setActive, setAccepting, remove, setPayoutStatus, reviewStore };
+  const restore = useMutation({
+    mutationFn: () => api(`/api/admin/partners/${id}/restore`, { method: 'POST' }),
+    onSuccess: refresh,
+  });
+
+  return { setActive, setAccepting, remove, restore, setPayoutStatus, reviewStore };
 }

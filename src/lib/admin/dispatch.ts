@@ -1,3 +1,5 @@
+import { withContacts } from '@/lib/admin/order-contacts';
+
 // Live dispatch board for the admin: E-Chop checkouts (one row per restaurant),
 // E-Wash pickups, and alerts (timeouts, late kitchens, ready for dispatch, failed refunds).
 
@@ -146,8 +148,9 @@ export async function getDispatchBoard(db: any): Promise<DispatchBoard> {
   const acceptMin = Number.isFinite(setting.get('echop_accept_minutes')) ? (setting.get('echop_accept_minutes') as number) : 12;
   const prepMin = Number.isFinite(setting.get('echop_prep_minutes')) ? (setting.get('echop_prep_minutes') as number) : 40;
 
-  const chop = (chopRes.data ?? []) as any[];
-  const wash = ((washRes.data ?? []) as any[]).filter((o) => {
+  // Customer address / phone live in order_contacts (partners can't read them); add them back here.
+  const chop = await withContacts(db, (chopRes.data ?? []) as any[]);
+  const wash = (await withContacts(db, (washRes.data ?? []) as any[])).filter((o) => {
     const r = statusRank('ewash', o.status);
     return r >= 0 && r < 7 && !o.metadata?.kind;   // not finished, not a subscription purchase
   });

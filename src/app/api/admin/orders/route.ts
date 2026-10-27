@@ -5,6 +5,7 @@ import {
   isSubscriptionOrder,
   type CanonicalOrderStatus,
 } from '@/lib/orders/status';
+import { canonicalStatus } from '@/lib/orders/admin-steps';
 
 type OrderDbRow = {
   id: string;
@@ -91,7 +92,7 @@ export async function GET(request: NextRequest) {
       ref: (o.metadata?.ref as string | undefined) ?? null,
       order_type: o.order_type,
       status: o.status,
-      canonical_status: normalizeOrderStatus(o.status, o.order_type),
+      canonical_status: canonicalStatus(o.status, o.order_type),
       total_kobo: Number(o.total_kobo ?? 0),
       user_id: o.user_id,
       user_name: profileMap.get(o.user_id) ?? null,

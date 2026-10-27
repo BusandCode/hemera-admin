@@ -28,7 +28,8 @@ export async function GET() {
       db
         .from('orders')
         .select('id', { count: 'exact', head: true })
-        .gte('created_at', startOfToday.toISOString()),
+        .gte('created_at', startOfToday.toISOString())
+        .or('metadata->>kind.is.null,metadata->>kind.neq.subscription'),   // plan purchases aren't orders
       db
         .from('wallet_transactions')
         .select('amount_kobo, purpose, created_at')
@@ -56,6 +57,7 @@ export async function GET() {
       db
         .from('orders')
         .select('id, order_type, status, total_kobo, metadata, created_at')
+        .or('metadata->>kind.is.null,metadata->>kind.neq.subscription')
         .order('created_at', { ascending: false })
         .limit(8),
     ]);

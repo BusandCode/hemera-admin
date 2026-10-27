@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useOrdersList } from '@/lib/queries/orders';
+import { stepLabel } from '@/lib/orders/admin-steps';
 import {
   ORDER_STATUS_LABELS,
   ORDER_STATUS_STYLES,
@@ -209,9 +210,9 @@ export default function OrdersPage() {
 function StatusPill({ status }: { status: CanonicalOrderStatus }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${ORDER_STATUS_STYLES[status]}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${ORDER_STATUS_STYLES[status] ?? 'bg-blue-50 text-blue-700 ring-blue-200'}`}
     >
-      {ORDER_STATUS_LABELS[status]}
+      {stepLabel(status)}
     </span>
   );
 }

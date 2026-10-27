@@ -39,6 +39,9 @@ export async function GET(
       return NextResponse.json({ error: `Missing scope: ${neededScope}` }, { status: 403 });
     }
 
+    const { data: delRow } = await db.from('vendors').select('deleted_at').eq('id', v.id).maybeSingle();
+    const deletedAt: string | null = (delRow as any)?.deleted_at ?? null;
+
     const [auth, ordersRes, payoutsRes, banksRes, storeRes] = await Promise.all([
       authInfo(db, v.user_id),
       db
@@ -97,6 +100,7 @@ export async function GET(
       partner: {
         id: v.id,
         user_id: v.user_id,
+        deleted_at: deletedAt,
         name: v.business_name,
         type: v.category,
         kind_label: partnerLabel(v.category),
@@ -261,10 +265,19 @@ export async function DELETE(
       return NextResponse.json({ error: `Missing scope: ${neededScope}` }, { status: 403 });
     }
 
-    const { error } = await db.from('vendors').delete().eq('id', id);
+    // Soft delete: the partner is kept (marked deleted + suspended) so they can be restored.
+    // Hemera Business shows them "Account suspended". They appear under the Deleted tab.
+    const { error } = await db
+      .from('vendors')
+      .update({ deleted_at: new Date().toISOString(), status: 'suspended', accepting_orders: false })
+      .eq('id', id);
     if (error) {
       return NextResponse.json(
-        { error: `Could not delete: ${error.message}. Suspend the partner instead.` },
+        {
+          error: /deleted_at/.test(error.message)
+            ? 'Run the latest database update (hemera_partner_privacy_reviews.sql) first.'
+            : `Could not delete: ${error.message}`,
+        },
         { status: 500 },
       );
     }

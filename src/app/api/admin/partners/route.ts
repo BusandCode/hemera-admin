@@ -17,14 +17,18 @@ export async function GET(request: NextRequest) {
     }
 
     const search = (searchParams.get('search') ?? '').trim();
-    const status = (searchParams.get('status') ?? 'all') as 'all' | 'active' | 'suspended';
+    const status = (searchParams.get('status') ?? 'all') as 'all' | 'active' | 'suspended' | 'deleted';
 
     const db = adminClient();
 
-    let query = db.from('vendors').select(VENDOR_COLUMNS).eq('category', type);
-    if (status === 'active') query = query.eq('status', 'active');
-    else if (status === 'suspended') query = query.eq('status', 'suspended');
-    else query = query.in('status', ['active', 'suspended']);
+    let query = db.from('vendors').select(`${VENDOR_COLUMNS}, deleted_at`).eq('category', type);
+    if (status === 'deleted') query = query.not('deleted_at', 'is', null);
+    else {
+      query = query.is('deleted_at', null);
+      if (status === 'active') query = query.eq('status', 'active');
+      else if (status === 'suspended') query = query.eq('status', 'suspended');
+      else query = query.in('status', ['active', 'suspended']);
+    }
 
     if (search) query = query.ilike('business_name', `%${search}%`);
     query = query.order('business_name', { ascending: true });
@@ -84,8 +88,44 @@ export async function GET(request: NextRequest) {
         menu_item_count: store ? productCount.get(store.id) ?? 0 : 0,
         approved_at: v.approved_at,
         created_at: v.created_at,
+        deleted_at: ((v as any).deleted_at as string | null) ?? null,
+        removed: false,
       };
     });
+
+    // Deleted tab: also partners erased by the old Delete button (login kept, business record gone).
+    if (status === 'deleted') {
+      const { data: gone } = await db
+        .from('hemera_removed_partners')
+        .select('user_id, email, business_name, category, removed_at')
+        .order('removed_at', { ascending: false });
+      const want = type === 'ewash' ? 'wash' : 'chop';
+      for (const g of (gone ?? []) as any[]) {
+        const cat = String(g.category ?? '').toLowerCase();
+        if (cat && !cat.includes(want)) continue;
+        if (search && !String(g.business_name ?? g.email ?? '').toLowerCase().includes(search.toLowerCase())) continue;
+        rows.push({
+          id: `removed:${g.user_id}`,
+          user_id: g.user_id,
+          name: g.business_name || g.email || 'Partner',
+          type,
+          status: 'deleted',
+          email: g.email ?? null,
+          phone: null,
+          state: null,
+          lga: null,
+          logo_url: null,
+          open_now: false,
+          is_active: false,
+          store_status: null,
+          menu_item_count: 0,
+          approved_at: null,
+          created_at: g.removed_at,
+          deleted_at: g.removed_at,
+          removed: true,
+        } as any);
+      }
+    }
 
     const totals = {
       total: rows.length,

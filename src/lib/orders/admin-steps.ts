@@ -1,6 +1,6 @@
 // The status steps admin can set, per order type, and how they are named.
 // E-Chop and E-Wash have different steps, so the order page only shows the ones that fit the order.
-import { ORDER_STATUS_LABELS } from '@/lib/orders/status';
+import { ORDER_STATUS_LABELS, normalizeOrderStatus } from '@/lib/orders/status';
 
 export type OrderKind = 'echop' | 'ewash';
 
@@ -51,4 +51,14 @@ export function normalizeStep(kind: OrderKind, input: unknown): string | null {
   if (kind === 'echop' && s === 'processing') s = 'preparing';
   if (kind === 'ewash' && s === 'preparing') s = 'processing';
   return ADMIN_STEPS[kind].includes(s) ? s : null;
+}
+
+/**
+ * The status shown in admin. The shared helper doesn't know every E-Wash step
+ * (e.g. "at_laundry") and showed those as Pending; use the real step then.
+ */
+export function canonicalStatus(raw: string, orderType: string) {
+  const base = normalizeOrderStatus(raw as any, orderType as any);
+  const step = normalizeStep(kindOf(orderType), raw);
+  return (step && step !== 'pending' && String(base) === 'pending' ? step : base) as typeof base;
 }

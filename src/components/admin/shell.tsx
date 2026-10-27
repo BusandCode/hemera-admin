@@ -29,6 +29,7 @@ import {
   Truck,
   PiggyBank,
   Banknote,
+  ClipboardCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { createClient } from '@/lib/supabase/client';
@@ -67,6 +68,7 @@ const NAV: NavItem[] = [
   { label: 'E-Wash', href: '/admin/partners/ewash', icon: Shirt, scope: 'ewash' },
   { label: 'E-Chop', href: '/admin/partners/echop', icon: UtensilsCrossed, scope: 'food' },
   { label: 'Products', href: '/admin/products', icon: Package, scope: 'food' },
+  { label: 'Product Review', href: '/admin/product-reviews', icon: ClipboardCheck, scope: 'food' },
   { label: 'Support Chat', href: '/admin/support', icon: MessageSquare, scope: 'support' },
   { label: 'Notifications', href: '/admin/notifications', icon: Bell, scope: 'notifications' },
   { label: 'Settings', href: '/admin/settings', icon: Settings, superOnly: true },
