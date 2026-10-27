@@ -42,7 +42,7 @@ export async function PATCH(
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     await writeAudit({
-      admin,
+      admin: admin!,
       action: action === 'approve' ? 'product.approve' : 'product.reject',
       targetType: 'product',
       targetId: id,
