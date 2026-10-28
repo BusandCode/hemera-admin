@@ -97,9 +97,9 @@ export default function ProductReviewsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900">Product Review</h1>
+          <h1 className="text-2xl font-semibold text-neutral-900">Product Requests</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            New or changed E-Chop products. Customers only see a product after you approve it.
+            Products partners added or changed. Customers only see a product after you approve it.
           </p>
         </div>
         <button

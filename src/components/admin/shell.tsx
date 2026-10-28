@@ -32,6 +32,7 @@ import {
   ClipboardCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ActionAlert } from '@/components/admin/action-alert';
 import { createClient } from '@/lib/supabase/client';
 
 type AdminInfo = {
@@ -68,7 +69,7 @@ const NAV: NavItem[] = [
   { label: 'E-Wash', href: '/admin/partners/ewash', icon: Shirt, scope: 'ewash' },
   { label: 'E-Chop', href: '/admin/partners/echop', icon: UtensilsCrossed, scope: 'food' },
   { label: 'Products', href: '/admin/products', icon: Package, scope: 'food' },
-  { label: 'Product Review', href: '/admin/product-reviews', icon: ClipboardCheck, scope: 'food' },
+  { label: 'Product Requests', href: '/admin/product-reviews', icon: ClipboardCheck, scope: 'food' },
   { label: 'Support Chat', href: '/admin/support', icon: MessageSquare, scope: 'support' },
   { label: 'Notifications', href: '/admin/notifications', icon: Bell, scope: 'notifications' },
   { label: 'Settings', href: '/admin/settings', icon: Settings, superOnly: true },
@@ -283,6 +284,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 p-4 lg:p-6">{children}</main>
+        <ActionAlert />
       </div>
     </div>
   );
