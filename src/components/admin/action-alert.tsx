@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BellRing } from 'lucide-react';
+import { startNavProgress } from '@/components/admin/nav-progress';
 
 type Item = { key: string; count: number; title: string; message: string; href: string; cta: string };
 
@@ -78,6 +79,7 @@ export function ActionAlert() {
   const okay = () => {
     for (const i of items) seen.current.set(i.key, i.count);
     setOpen(false);
+    startNavProgress();
     router.push(main.href);
   };
 
