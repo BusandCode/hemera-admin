@@ -10,6 +10,7 @@ import { confirmDialog } from '@/lib/confirm';
 import { formatNaira, formatDate, formatDateTime } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { EPlanMeals } from '@/components/admin/eplan-meals';
 
 export default function EPlanDetailPage() {
   const params = useParams<{ id: string }>();
@@ -28,13 +29,13 @@ export default function EPlanDetailPage() {
       </div>
     );
 
-  const { plan, deliveries } = data;
+  const { plan } = data;
   const isActive = plan.status === 'active';
 
   async function handleCancel() {
     const ok = await confirmDialog({
       title: 'Cancel this E-Plan?',
-      description: `Remaining balance of ${formatNaira(plan.balance_kobo)} will be refunded to the user's wallet.`,
+      description: `Upcoming Surprise Meals are cancelled. Money for meals already on the way stays on the plan until they're delivered or missed; the rest of the ${formatNaira(plan.balance_kobo)} balance is refunded to the user's wallet now.`,
       confirmLabel: 'Cancel plan',
       destructive: true,
     });
@@ -132,8 +133,9 @@ export default function EPlanDetailPage() {
         <div className="rounded-xl border border-red-200 bg-red-50 p-5">
           <h2 className="text-sm font-semibold text-red-900">Cancel this E-Plan</h2>
           <p className="mt-1 text-xs text-red-800">
-            Cancelling refunds the remaining balance of{' '}
-            <strong>{formatNaira(plan.balance_kobo)}</strong> back to the user's wallet.
+            Cancelling refunds the unused balance (out of{' '}
+            <strong>{formatNaira(plan.balance_kobo)}</strong>) to the user's wallet. Money for meals already on
+            the way is kept until those meals are delivered or missed, then the rest is refunded automatically.
           </p>
           <Textarea
             className="mt-3 bg-white"
@@ -171,37 +173,7 @@ export default function EPlanDetailPage() {
         </div>
       )}
 
-      <div className="rounded-xl border border-neutral-200 bg-white p-5">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-neutral-500">
-          Deliveries ({deliveries.length})
-        </h2>
-        {deliveries.length === 0 ? (
-          <p className="py-3 text-sm text-neutral-500">No deliveries yet.</p>
-        ) : (
-          <ul className="divide-y divide-neutral-100">
-            {deliveries.map((d) => (
-              <li key={d.id} className="flex items-center justify-between py-3">
-                <div>
-                  <p className="text-sm font-medium text-neutral-900">{d.title}</p>
-                  {d.subtitle && (
-                    <p className="text-xs text-neutral-500">{d.subtitle}</p>
-                  )}
-                </div>
-                <div className="text-right">
-                  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${deliveryStyle(d.status)}`}>
-                    {deliveryLabel(d.status)}
-                  </span>
-                  {d.delivered_at && (
-                    <p className="mt-1 text-xs text-neutral-500">
-                      {formatDateTime(d.delivered_at)}
-                    </p>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <EPlanMeals planId={plan.id} />
     </div>
   );
 }
