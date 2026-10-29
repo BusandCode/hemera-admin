@@ -32,7 +32,6 @@ import {
   ClipboardCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ActionAlert } from '@/components/admin/action-alert';
 import { NavProgress } from '@/components/admin/nav-progress';
 import { createClient } from '@/lib/supabase/client';
 
@@ -285,7 +284,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 p-4 lg:p-6">{children}</main>
-        <ActionAlert />
         <NavProgress />
       </div>
     </div>
