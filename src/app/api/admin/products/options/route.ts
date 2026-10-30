@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 import { FOOD_CATEGORIES } from '@/lib/admin/food-categories';
 
 // Choices for the product form: E-Chop stores (not deleted) and the food categories.
 export async function GET() {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'food');
+    requirePermission(admin, ['echop.products.view', 'echop.products.create', 'echop.products.edit']);
 
     const db = adminClient();
     const { data: stores, error } = await db

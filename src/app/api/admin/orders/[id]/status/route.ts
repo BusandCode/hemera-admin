@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireAdminOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
 import { ADMIN_STEPS, kindOf, normalizeStep, stepLabel } from '@/lib/orders/admin-steps';
 
@@ -36,7 +37,7 @@ export async function PATCH(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireAdminOrThrow(admin);
+    requirePermission(admin, ['echop.orders.manage', 'ewash.orders.manage']);
 
     const { id } = await params;
     const body = await request.json();
@@ -58,6 +59,9 @@ export async function PATCH(
     }
 
     const type = kindOf(current.order_type);
+    if (!can(admin, `${type}.orders.manage`)) {
+      return NextResponse.json({ error: "You don't have permission to change this order." }, { status: 403 });
+    }
     const next = normalizeStep(type, requested);
     if (!next) {
       const name = type === 'ewash' ? 'E-Wash' : 'E-Chop';

@@ -48,31 +48,30 @@ type NavItem = {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
-  scope?: string;
-  /** Visible if the admin has ANY of these scopes. */
-  anyScope?: string[];
+  /** Visible if the admin has ANY of these exact permissions. */
+  perm?: string[];
   superOnly?: boolean;
 };
 
 const NAV: NavItem[] = [
   { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
-  { label: 'Users', href: '/admin/users', icon: Users, scope: 'admin' },
-  { label: 'Suspended Accounts', href: '/admin/suspended-accounts', icon: UserX, scope: 'admin' },
-  { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, scope: 'admin' },
-  { label: 'Dispatch', href: '/admin/dispatch', icon: Truck, scope: 'admin' },
-  { label: 'E-Wash Subscribers', href: '/admin/subscribers', icon: Repeat, scope: 'ewash' },
-  { label: 'E-Plan Orders', href: '/admin/eplan', icon: Gift, scope: 'eplan' },
-  { label: 'Payments', href: '/admin/payments', icon: CreditCard, scope: 'finance' },
-  { label: 'Customer Withdrawals', href: '/admin/withdrawals', icon: Wallet, scope: 'finance' },
-  { label: 'Partner Withdrawals', href: '/admin/partner-payouts', icon: Banknote, scope: 'finance' },
-  { label: 'Hemera Earnings', href: '/admin/earnings', icon: PiggyBank, scope: 'finance' },
-  { label: 'Partner Requests', href: '/admin/partner-requests', icon: Inbox, anyScope: ['vendors', 'food', 'ewash'] },
-  { label: 'E-Wash', href: '/admin/partners/ewash', icon: Shirt, scope: 'ewash' },
-  { label: 'E-Chop', href: '/admin/partners/echop', icon: UtensilsCrossed, scope: 'food' },
-  { label: 'Products', href: '/admin/products', icon: Package, scope: 'food' },
-  { label: 'Product Requests', href: '/admin/product-reviews', icon: ClipboardCheck, scope: 'food' },
-  { label: 'Support Chat', href: '/admin/support', icon: MessageSquare, scope: 'support' },
-  { label: 'Notifications', href: '/admin/notifications', icon: Bell, scope: 'notifications' },
+  { label: 'Users', href: '/admin/users', icon: Users, perm: ['support.customers.view', 'echop.partners.view', 'ewash.partners.view'] },
+  { label: 'Suspended Accounts', href: '/admin/suspended-accounts', icon: UserX, perm: ['support.customers.edit'] },
+  { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, perm: ['echop.orders.view', 'ewash.orders.view'] },
+  { label: 'Dispatch', href: '/admin/dispatch', icon: Truck, perm: ['echop.dispatch.view', 'ewash.dispatch.view'] },
+  { label: 'E-Wash Subscribers', href: '/admin/subscribers', icon: Repeat, perm: ['ewash.subscriptions.view'] },
+  { label: 'E-Plan Orders', href: '/admin/eplan', icon: Gift, perm: ['eplan.plans.view'] },
+  { label: 'Payments', href: '/admin/payments', icon: CreditCard, perm: ['finance.payments.view'] },
+  { label: 'Customer Withdrawals', href: '/admin/withdrawals', icon: Wallet, perm: ['finance.customer_withdrawals.view'] },
+  { label: 'Partner Withdrawals', href: '/admin/partner-payouts', icon: Banknote, perm: ['finance.partner_withdrawals.view'] },
+  { label: 'Hemera Earnings', href: '/admin/earnings', icon: PiggyBank, perm: ['finance.earnings.view'] },
+  { label: 'Partner Requests', href: '/admin/partner-requests', icon: Inbox, perm: ['echop.partners.view', 'ewash.partners.view'] },
+  { label: 'E-Wash', href: '/admin/partners/ewash', icon: Shirt, perm: ['ewash.partners.view'] },
+  { label: 'E-Chop', href: '/admin/partners/echop', icon: UtensilsCrossed, perm: ['echop.partners.view'] },
+  { label: 'Products', href: '/admin/products', icon: Package, perm: ['echop.products.view'] },
+  { label: 'Product Requests', href: '/admin/product-reviews', icon: ClipboardCheck, perm: ['echop.product_requests.view'] },
+  { label: 'Support Chat', href: '/admin/support', icon: MessageSquare, perm: ['support.chat.view'] },
+  { label: 'Notifications', href: '/admin/notifications', icon: Bell, perm: ['support.notifications.view'] },
   { label: 'Settings', href: '/admin/settings', icon: Settings, superOnly: true },
   { label: 'Pricing', href: '/admin/pricing', icon: Settings, superOnly: true },
   { label: 'Audit Log', href: '/admin/audit', icon: History, superOnly: true },
@@ -170,9 +169,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const visibleNav = NAV.filter((item) => {
     if (item.superOnly) return isSuperadmin;
-    if (item.anyScope) return isSuperadmin || item.anyScope.some((s) => admin.scopes.includes(s));
-    if (!item.scope) return true;
-    return isSuperadmin || admin.scopes.includes(item.scope);
+    if (!item.perm) return true;
+    return isSuperadmin || item.perm.some((p) => admin.scopes.includes(p));
   });
 
   return (

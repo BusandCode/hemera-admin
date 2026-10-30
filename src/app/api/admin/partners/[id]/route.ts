@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can, domainOf } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
 import {
   VENDOR_COLUMNS,
@@ -34,9 +35,9 @@ export async function GET(
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!v) return NextResponse.json({ error: 'Partner not found' }, { status: 404 });
 
-    const neededScope = scopeFor(v.category);
-    if (!hasScope(admin, neededScope)) {
-      return NextResponse.json({ error: `Missing scope: ${neededScope}` }, { status: 403 });
+    const neededScope = `${domainOf(v.category)}.partners.view`;
+    if (!can(admin, neededScope)) {
+      return NextResponse.json({ error: `You don't have permission for this (${neededScope}).` }, { status: 403 });
     }
 
     const { data: delRow } = await db.from('vendors').select('deleted_at').eq('id', v.id).maybeSingle();
@@ -195,9 +196,9 @@ export async function PATCH(
     const { vendor: v } = await loadVendor(db, id);
     if (!v) return NextResponse.json({ error: 'Partner not found' }, { status: 404 });
 
-    const neededScope = scopeFor(v.category);
-    if (!hasScope(admin, neededScope)) {
-      return NextResponse.json({ error: `Missing scope: ${neededScope}` }, { status: 403 });
+    const neededScope = `${domainOf(v.category)}.partners.edit`;
+    if (!can(admin, neededScope)) {
+      return NextResponse.json({ error: `You don't have permission for this (${neededScope}).` }, { status: 403 });
     }
 
     const body = await request.json().catch(() => ({}));
@@ -260,9 +261,9 @@ export async function DELETE(
     const { vendor: v } = await loadVendor(db, id);
     if (!v) return NextResponse.json({ error: 'Partner not found' }, { status: 404 });
 
-    const neededScope = scopeFor(v.category);
-    if (!hasScope(admin, neededScope)) {
-      return NextResponse.json({ error: `Missing scope: ${neededScope}` }, { status: 403 });
+    const neededScope = `${domainOf(v.category)}.partners.delete`;
+    if (!can(admin, neededScope)) {
+      return NextResponse.json({ error: `You don't have permission for this (${neededScope}).` }, { status: 403 });
     }
 
     // Soft delete: the partner is kept (marked deleted + suspended) so they can be restored.

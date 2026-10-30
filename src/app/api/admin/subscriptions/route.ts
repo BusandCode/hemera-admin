@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 import { normalizeSubscriptionStatus } from '@/lib/subscriptions/status';
 
 type OrderRow = {
@@ -16,11 +17,9 @@ export async function GET(request: NextRequest) {
     const admin = await getRequestAdmin();
     // Laundry or finance scope, or superadmin
     if (!(admin?.role === 'superadmin')) {
-      const hasEwash = admin?.scopes.includes('ewash');
-      const hasFinance = admin?.scopes.includes('finance');
-      if (!hasEwash && !hasFinance) {
+      if (!can(admin, 'ewash.subscriptions.view')) {
         return NextResponse.json(
-          { error: 'Missing scope: ewash or finance' },
+          { error: 'You don\'t have permission for this (ewash.subscriptions.view).' },
           { status: 403 },
         );
       }

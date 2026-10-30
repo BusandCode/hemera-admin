@@ -18,6 +18,9 @@ export type AdminRow = {
   full_name: string;
   phone: string | null;
   role: AdminRole;
+  /** Every role (main role first). */
+  roles: string[];
+  /** Exact permissions, e.g. "echop.orders.view". */
   scopes: string[];
   status: 'invited' | 'active' | 'suspended' | 'deleted';
   invited_at: string;
@@ -52,9 +55,9 @@ export type AuditResponse = {
 
 export const ROLE_OPTIONS: { value: AdminRole; label: string }[] = [
   { value: 'superadmin', label: 'Superadmin' },
-  { value: 'food_admin', label: 'Food Admin' },
-  { value: 'laundry_admin', label: 'Laundry Admin' },
-  { value: 'eplan_admin', label: 'E-Plan Admin' },
+  { value: 'food_admin', label: 'Food Domain Admin' },
+  { value: 'laundry_admin', label: 'Laundry Domain Admin' },
+  { value: 'eplan_admin', label: 'E-Plan Domain Admin' },
   { value: 'finance_admin', label: 'Finance Admin' },
   { value: 'support_admin', label: 'Support Admin' },
   { value: 'vendor_manager', label: 'Vendor Manager' },
@@ -111,6 +114,7 @@ export function useInviteAdmin() {
       full_name: string;
       phone: string | null;
       role: AdminRole;
+      roles: string[];
       scopes: string[];
       initialPassword?: string;
     }) => {
@@ -136,6 +140,7 @@ export function useUpdateAdmin(id: string) {
   return useMutation({
     mutationFn: async (values: {
       role?: AdminRole;
+      roles?: string[];
       scopes?: string[];
       status?: 'active' | 'suspended';
       full_name?: string;

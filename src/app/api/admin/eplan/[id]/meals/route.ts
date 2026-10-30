@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
-import { MEAL_COLUMNS, canManageEplan, dbMessage, toKobo } from '@/lib/admin/eplan-meals';
+import { MEAL_COLUMNS, dbMessage, toKobo } from '@/lib/admin/eplan-meals';
 
 // Meals of one E-Plan (newest first) + money held for meals on the way.
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const admin = await getRequestAdmin();
-    if (!canManageEplan(admin)) return NextResponse.json({ error: 'Missing scope: eplan' }, { status: 403 });
+    if (!can(admin, 'eplan.meals.view')) return NextResponse.json({ error: 'You don\'t have permission for E-Plan meals.' }, { status: 403 });
     const { id } = await params;
     const db = adminClient();
     const [{ data, error }, { data: plan }] = await Promise.all([
@@ -48,7 +49,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const admin = await getRequestAdmin();
-    if (!canManageEplan(admin)) return NextResponse.json({ error: 'Missing scope: eplan' }, { status: 403 });
+    if (!can(admin, 'eplan.meals.create')) return NextResponse.json({ error: 'You don\'t have permission for E-Plan meals.' }, { status: 403 });
     const { id } = await params;
     const body = (await request.json().catch(() => ({}))) as any;
     const status = body?.status === 'in_transit' ? 'in_transit' : 'surprise_pending';

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 import { writeAudit } from '@/lib/admin/audit';
 
 // Approve = the money has been sent to the customer's bank. The request becomes "paid".
@@ -10,7 +10,7 @@ export async function POST(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'finance');
+    requirePermission(admin, 'finance.customer_withdrawals.approve');
     const { id } = await params;
 
     const { data, error } = await adminClient().rpc('hemera_admin_settle_withdrawal', {

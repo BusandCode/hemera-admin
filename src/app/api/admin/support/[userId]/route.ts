@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 import { writeAudit } from '@/lib/admin/audit';
 
 export async function GET(
@@ -8,7 +8,7 @@ export async function GET(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'support');
+    requirePermission(admin, 'support.chat.view');
 
     const { userId } = await params;
     const db = adminClient();
@@ -54,7 +54,7 @@ export async function POST(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'support');
+    requirePermission(admin, 'support.chat.reply');
 
     const { userId } = await params;
     const body = await request.json().catch(() => ({}));

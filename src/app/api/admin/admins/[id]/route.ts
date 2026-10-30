@@ -4,6 +4,7 @@ import {
   getRequestAdmin,
   requireSuperadminOrThrow,
 } from '@/lib/auth-server';
+import { normalizeAdminAccess } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
 
 export async function GET(
@@ -20,7 +21,7 @@ export async function GET(
     const { data, error } = await db
       .from('admins')
       .select(
-        'id, user_id, email, full_name, phone, role, scopes, status, invited_at, accepted_at, last_login_at, created_at',
+        'id, user_id, email, full_name, phone, role, roles, scopes, status, invited_at, accepted_at, last_login_at, created_at',
       )
       .eq('id', id)
       .maybeSingle();
@@ -64,8 +65,13 @@ export async function PATCH(
     }
 
     const update: Record<string, any> = { updated_at: new Date().toISOString() };
-    if (body.role !== undefined) update.role = body.role;
-    if (body.scopes !== undefined) update.scopes = body.scopes;
+    if (body.role !== undefined || body.roles !== undefined || body.scopes !== undefined) {
+      const access = normalizeAdminAccess({ role: body.role, roles: body.roles, scopes: body.scopes });
+      if (!access.ok) return NextResponse.json({ error: access.error }, { status: 400 });
+      update.role = access.role;
+      update.roles = access.roles;
+      update.scopes = access.scopes;
+    }
     if (body.status !== undefined) update.status = body.status;
     if (body.full_name !== undefined) update.full_name = body.full_name;
     if (body.phone !== undefined) update.phone = body.phone;

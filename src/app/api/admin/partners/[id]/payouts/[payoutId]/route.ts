@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
-import { hasScope } from '@/lib/admin/vendors';
 
 // Moves a partner payout request along: pending → processing → paid, or → failed.
 // "failed" releases the amount back to the partner's available balance
@@ -19,7 +19,7 @@ export async function PATCH(
 ) {
   try {
     const admin = await getRequestAdmin();
-    if (!hasScope(admin, 'finance')) {
+    if (!can(admin, 'finance.partner_withdrawals.approve')) {
       return NextResponse.json({ error: 'Missing scope: finance' }, { status: 403 });
     }
 

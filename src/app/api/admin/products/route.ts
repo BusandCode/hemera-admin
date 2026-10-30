@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 import { writeAudit } from '@/lib/admin/audit';
 import { PRODUCT_COLUMNS, productInput, toApiProduct, type ProductDbRow } from '@/lib/admin/products';
 
 export async function GET(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'food');
+    requirePermission(admin, 'echop.products.view');
 
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, Number(searchParams.get('page') ?? '1'));
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'food');
+    requirePermission(admin, 'echop.products.create');
 
     const { row, error: invalid } = productInput(await request.json());
     if (!row) return NextResponse.json({ error: invalid }, { status: 400 });

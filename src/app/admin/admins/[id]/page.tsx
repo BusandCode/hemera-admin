@@ -18,7 +18,7 @@ import { formatDateTime } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { AccessPicker } from '@/components/admin/access-picker';
+import { PermissionPicker } from '@/components/admin/permission-picker';
 
 export default function AdminDetailPage() {
   const params = useParams<{ id: string }>();
@@ -29,6 +29,7 @@ export default function AdminDetailPage() {
 
   const [role, setRole] = useState<AdminRole>('food_admin');
   const [scopes, setScopes] = useState<string[]>([]);
+  const [roles, setRoles] = useState<string[]>([]);
   const [status, setStatus] = useState<'active' | 'suspended'>('active');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -38,6 +39,7 @@ export default function AdminDetailPage() {
     if (data?.admin) {
       setRole(data.admin.role);
       setScopes(data.admin.scopes);
+      setRoles(data.admin.roles ?? [data.admin.role]);
       setStatus(data.admin.status === 'suspended' ? 'suspended' : 'active');
       setFullName(data.admin.full_name);
       setPhone(data.admin.phone ?? '');
@@ -67,7 +69,7 @@ export default function AdminDetailPage() {
     });
     if (!ok) return;
     try {
-      await update.mutateAsync({ role, scopes, status, full_name: fullName, phone: phone || null });
+      await update.mutateAsync({ role, roles, scopes, status, full_name: fullName, phone: phone || null });
       toast.success('Changes saved');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Save failed.';
@@ -211,8 +213,12 @@ export default function AdminDetailPage() {
         </div>
 
         <div className="mt-5 space-y-2">
-          <Label>Roles — what this admin can manage</Label>
-          <AccessPicker value={scopes} onChange={setScopes} superadmin={String(role) === 'superadmin'} />
+          <Label>Roles and permissions</Label>
+          <PermissionPicker
+            mainRole={String(role)}
+            value={{ roles, scopes }}
+            onChange={(v) => { setRoles(v.roles); setScopes(v.scopes); }}
+          />
         </div>
 
         {actionError && (

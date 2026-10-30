@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
 
 function canCancel(admin: any): boolean {
   if (!admin) return false;
   if (admin.role === 'superadmin') return true;
-  return admin.scopes.includes('eplan') || admin.scopes.includes('finance');
+  return can(admin, 'eplan.plans.manage');
 }
 
 export async function POST(
@@ -15,7 +16,7 @@ export async function POST(
   try {
     const admin = await getRequestAdmin();
     if (!canCancel(admin)) {
-      return NextResponse.json({ error: 'Missing scope: eplan or finance' }, { status: 403 });
+      return NextResponse.json({ error: 'You don\'t have permission for this (eplan.plans.manage).' }, { status: 403 });
     }
 
     const { id } = await params;

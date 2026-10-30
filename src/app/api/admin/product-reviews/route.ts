@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 
 // Products partners added or changed, waiting for Hemera's review (and the ones already decided).
 export async function GET(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'food');
+    requirePermission(admin, 'echop.product_requests.view');
 
     const { searchParams } = new URL(request.url);
     const raw = searchParams.get('status') ?? 'pending';

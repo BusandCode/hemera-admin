@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can, domainOf } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
-import { hasScope, scopeFor } from '@/lib/admin/vendors';
 
 // Brings a deleted partner back: they can sign in to Hemera Business again.
 // "Accepting orders" stays off until they (or you) switch it on.
@@ -24,9 +24,9 @@ export async function POST(
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!v) return NextResponse.json({ error: 'Partner not found' }, { status: 404 });
 
-    const neededScope = scopeFor((v as any).category);
-    if (!hasScope(admin, neededScope)) {
-      return NextResponse.json({ error: `Missing scope: ${neededScope}` }, { status: 403 });
+    const neededScope = `${domainOf((v as any).category)}.partners.delete`;
+    if (!can(admin, neededScope)) {
+      return NextResponse.json({ error: `You don't have permission for this (${neededScope}).` }, { status: 403 });
     }
     if (!(v as any).deleted_at) return NextResponse.json({ ok: true, already: true });
 

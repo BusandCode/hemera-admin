@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireAdminOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
+import { ANY_ACCOUNT_VIEW, canSeeAccount } from '@/lib/admin/account-access';
 import { getFullRecord } from '@/lib/admin/full-record';
 
 // Everything stored about one account (customer, partner and admin data), for the "Full record" view.
@@ -9,9 +10,12 @@ export async function GET(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireAdminOrThrow(admin);
+    requirePermission(admin, ANY_ACCOUNT_VIEW);
 
     const { id } = await params;
+    if (!(await canSeeAccount(adminClient(), admin, id))) {
+      return NextResponse.json({ error: "You don't have permission to open this account." }, { status: 403 });
+    }
     const sections = await getFullRecord(adminClient(), id);
     if (sections.length === 0) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 

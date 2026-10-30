@@ -4,6 +4,7 @@ import {
   getRequestAdmin,
   requireSuperadminOrThrow,
 } from '@/lib/auth-server';
+import { normalizeAdminAccess } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
 
 export async function GET() {
@@ -15,7 +16,7 @@ export async function GET() {
     const { data, error } = await db
       .from('admins')
       .select(
-        'id, user_id, email, full_name, phone, role, scopes, status, invited_at, accepted_at, last_login_at, created_at',
+        'id, user_id, email, full_name, phone, role, roles, scopes, status, invited_at, accepted_at, last_login_at, created_at',
       )
       .order('created_at', { ascending: false });
 
@@ -38,8 +39,9 @@ export async function POST(request: NextRequest) {
     const email = String(body?.email ?? '').trim().toLowerCase();
     const full_name = String(body?.full_name ?? '').trim();
     const phone = body?.phone ? String(body.phone).trim() : null;
-    const role = String(body?.role ?? '');
-    const scopes: string[] = Array.isArray(body?.scopes) ? body.scopes : [];
+    const access = normalizeAdminAccess({ role: body?.role, roles: body?.roles, scopes: body?.scopes });
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: 400 });
+    const { role, roles, scopes } = access;
     const initialPassword: string | null = body?.initialPassword
       ? String(body.initialPassword)
       : null;
@@ -118,6 +120,7 @@ export async function POST(request: NextRequest) {
         full_name,
         phone,
         role,
+        roles,
         scopes,
         status: initialPassword ? 'active' : 'invited',
         invited_by: admin!.id,
@@ -138,7 +141,7 @@ export async function POST(request: NextRequest) {
       action: initialPassword ? 'admin.create_with_password' : 'admin.invite',
       targetType: 'admin',
       targetId: adminRow.id,
-      meta: { email, role, scopes, used_password: !!initialPassword },
+      meta: { email, role, roles, scopes, used_password: !!initialPassword },
       request,
     });
 

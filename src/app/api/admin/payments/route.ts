@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 
 type TxnRow = {
   id: string;
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
     // Only superadmin or finance-scoped admins
-    requireScopeOrThrow(admin, 'finance');
+    requirePermission(admin, 'finance.payments.view');
 
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, Number(searchParams.get('page') ?? '1'));

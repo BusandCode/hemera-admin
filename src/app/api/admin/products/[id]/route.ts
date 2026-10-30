@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 import { writeAudit } from '@/lib/admin/audit';
 import { PRODUCT_COLUMNS, productInput, toApiProduct, type ProductDbRow } from '@/lib/admin/products';
 
@@ -9,7 +9,7 @@ export async function GET(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'food');
+    requirePermission(admin, 'echop.products.view');
 
     const { id } = await params;
     const db = adminClient();
@@ -34,7 +34,7 @@ export async function PATCH(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'food');
+    requirePermission(admin, 'echop.products.edit');
 
     const { id } = await params;
     const { row, error: invalid } = productInput(await request.json());
@@ -67,7 +67,7 @@ export async function DELETE(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'food');
+    requirePermission(admin, 'echop.products.delete');
 
     const { id } = await params;
     const db = adminClient();

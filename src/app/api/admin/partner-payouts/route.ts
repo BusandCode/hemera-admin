@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
-import { hasScope } from '@/lib/admin/vendors';
+import { can } from '@/lib/admin/permissions';
 
 // Partner (E-Chop / E-Wash) withdrawal requests from Hemera Business, newest first.
 // GET ?status=pending|processing|paid|failed|all
@@ -8,7 +8,7 @@ import { hasScope } from '@/lib/admin/vendors';
 export async function GET(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
-    if (!hasScope(admin, 'finance')) {
+    if (!can(admin, 'finance.partner_withdrawals.view')) {
       return NextResponse.json({ error: 'You need the finance permission.' }, { status: 403 });
     }
     const status = new URL(request.url).searchParams.get('status') ?? 'pending';

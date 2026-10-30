@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
-import { hasScope } from '@/lib/admin/vendors';
+import { can } from '@/lib/admin/permissions';
 
 // Hemera earnings (the admin wallet): what Hemera keeps from each delivered order
 // (customer paid − partner payout) and from subscriptions. Finance scope.
@@ -31,7 +31,7 @@ function rangeStart(range: string): Date | null {
 export async function GET(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
-    if (!hasScope(admin, 'finance')) {
+    if (!can(admin, 'finance.earnings.view')) {
       return NextResponse.json({ error: 'You need the finance permission to see Hemera earnings.' }, { status: 403 });
     }
     const { searchParams } = new URL(request.url);

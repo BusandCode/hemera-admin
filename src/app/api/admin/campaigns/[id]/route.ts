@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 
 export async function GET(
   _request: NextRequest,
@@ -7,7 +7,7 @@ export async function GET(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'notifications');
+    requirePermission(admin, 'support.notifications.view');
 
     const { id } = await params;
     const db = adminClient();

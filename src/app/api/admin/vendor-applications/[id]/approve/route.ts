@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can, domainOf } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
 import { canReview, partnerLabel } from '@/lib/admin/vendors';
 
@@ -26,7 +27,7 @@ export async function POST(
     if (fetchError) return NextResponse.json({ error: fetchError.message }, { status: 500 });
     if (!v) return NextResponse.json({ error: 'Application not found' }, { status: 404 });
 
-    if (!canReview(admin, v.category)) {
+    if (!can(admin, `${domainOf(v.category)}.partners.approve`)) {
       return NextResponse.json({ error: 'Missing scope: vendors' }, { status: 403 });
     }
     if (v.status !== 'pending') {

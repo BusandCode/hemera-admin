@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can, domainOf } from '@/lib/admin/permissions';
 import {
   VENDOR_COLUMNS,
   authInfo,
@@ -29,7 +30,7 @@ export async function GET(
     if (!data) return NextResponse.json({ error: 'Application not found' }, { status: 404 });
 
     const v = data as VendorRow;
-    if (!canReview(admin, v.category)) {
+    if (!can(admin, `${domainOf(v.category)}.partners.view`)) {
       return NextResponse.json({ error: 'Missing scope: vendors' }, { status: 403 });
     }
 

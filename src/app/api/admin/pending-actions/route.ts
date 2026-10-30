@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
-import { hasScope } from '@/lib/admin/vendors';
+import { can as allowed } from '@/lib/admin/permissions';
 
 // Things waiting for an admin, for the pop-up shown when the dashboard opens.
 // Only what this admin is allowed to act on (by scope). Superadmins see everything.
@@ -14,7 +14,7 @@ export async function GET() {
     const admin = await getRequestAdmin();
     if (!admin) return NextResponse.json({ error: 'Not authorized' }, { status: 401 });
     const db = adminClient();
-    const can = (s: string) => hasScope(admin, s);
+    const can = (p: string | string[]) => allowed(admin, p);
     const since2d = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
     const items: Item[] = [];
     const safe = async <T,>(fn: () => Promise<T>): Promise<T | null> => {
@@ -22,13 +22,14 @@ export async function GET() {
     };
 
     // 1) New partner sign-ups waiting for approval
-    if (can('vendors') || can('food') || can('ewash')) {
+    if (can(['echop.partners.approve', 'ewash.partners.approve'])) {
       await safe(async () => {
         const { data, count } = await db
           .from('vendors')
           .select('id, business_name, category, created_at', { count: 'exact' })
           .eq('status', 'pending')
           .is('deleted_at', null)
+          .in('category', ['echop', 'ewash'].filter((c) => can(`${c}.partners.approve`)))
           .order('created_at', { ascending: false })
           .limit(1);
         const n = count ?? 0;
@@ -49,7 +50,7 @@ export async function GET() {
     }
 
     // 2) New stores (E-Chop) waiting for review
-    if (can('food')) {
+    if (can('echop.stores.approve')) {
       await safe(async () => {
         const { data, count } = await db
           .from('stores')
@@ -76,7 +77,7 @@ export async function GET() {
     }
 
     // 3) Product requests
-    if (can('food')) {
+    if (can('echop.product_requests.approve')) {
       await safe(async () => {
         const { data, count, error } = await db
           .from('products')
@@ -105,7 +106,7 @@ export async function GET() {
     }
 
     // 4) Partner withdrawal requests
-    if (can('finance')) {
+    if (can('finance.partner_withdrawals.approve')) {
       await safe(async () => {
         const { data } = await db
           .from('vendor_payouts')
@@ -126,7 +127,7 @@ export async function GET() {
       });
 
       // 5) Customer withdrawal requests
-      await safe(async () => {
+      if (can('finance.customer_withdrawals.approve')) await safe(async () => {
         const { data } = await db.from('withdrawal_requests').select('amount_kobo').eq('status', 'pending');
         const rows = (data ?? []) as any[];
         if (rows.length) {
@@ -144,7 +145,7 @@ export async function GET() {
     }
 
     // 6) Support chats waiting for a reply (customer or partner wrote last, in the last 2 days)
-    if (can('support')) {
+    if (can('support.chat.reply')) {
       await safe(async () => {
         const { data } = await db
           .from('support_messages')
@@ -171,7 +172,7 @@ export async function GET() {
     }
 
     // 7) Dispatch alerts (late kitchens, timeouts, ready for pickup…) not yet seen
-    if (can('admin')) {
+    if (can(['echop.dispatch.view', 'ewash.dispatch.view'])) {
       await safe(async () => {
         const { count, data } = await db
           .from('order_notifications')

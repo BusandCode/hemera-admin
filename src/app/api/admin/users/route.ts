@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireAdminOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
+import { can, domainOf, isSuperadmin } from '@/lib/admin/permissions';
+import { ANY_ACCOUNT_VIEW } from '@/lib/admin/account-access';
 import { getUserRoles, type RoleKey } from '@/lib/admin/user-roles';
 
 // Every Hemera account (customer app, partner app and admin logins), with its roles.
@@ -34,7 +36,7 @@ async function listAllAuthUsers(db: any): Promise<any[]> {
 export async function GET(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
-    requireAdminOrThrow(admin);
+    requirePermission(admin, ANY_ACCOUNT_VIEW);
 
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, Number(searchParams.get('page') ?? '1'));
@@ -48,7 +50,7 @@ export async function GET(request: NextRequest) {
     const [authUsers, profilesRes, vendorsRes] = await Promise.all([
       listAllAuthUsers(db),
       db.from('profiles').select('id, full_name, phone, gender, photo_url, created_at'),
-      db.from('vendors').select('user_id, business_name, business_phone, state, lga, logo_url'),
+      db.from('vendors').select('user_id, business_name, business_phone, state, lga, logo_url, category'),
     ]);
     if (profilesRes.error) return NextResponse.json({ error: profilesRes.error.message }, { status: 500 });
 
@@ -77,6 +79,20 @@ export async function GET(request: NextRequest) {
         created_at: (p?.created_at ?? u.created_at) as string,
       };
     });
+
+    // Only the kinds of accounts this admin may see: customers, E-Chop partners, E-Wash partners
+    // and admin logins are separate permissions.
+    if (!isSuperadmin(admin)) {
+      const seeCustomers = can(admin, 'support.customers.view');
+      const seeChop = can(admin, 'echop.partners.view');
+      const seeWash = can(admin, 'ewash.partners.view');
+      rows = rows.filter((r) => {
+        const keys = new Set(r.roles.map((x: any) => x.key));
+        if (keys.has('admin')) return false;
+        if (keys.has('partner')) return domainOf(vendorBy.get(r.id)?.category) === 'ewash' ? seeWash : seeChop;
+        return seeCustomers;
+      });
+    }
 
     if (status !== 'all') rows = rows.filter((r) => r.status === status);
     if (search) {

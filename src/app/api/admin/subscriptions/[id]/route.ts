@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 import { normalizeSubscriptionStatus } from '@/lib/subscriptions/status';
 
 export async function GET(
@@ -12,11 +13,9 @@ export async function GET(
       return NextResponse.json({ error: 'Not authorized' }, { status: 401 });
     }
     if (
-      admin.role !== 'superadmin' &&
-      !admin.scopes.includes('ewash') &&
-      !admin.scopes.includes('finance')
+      !can(admin, 'ewash.subscriptions.view')
     ) {
-      return NextResponse.json({ error: 'Missing scope: ewash or finance' }, { status: 403 });
+      return NextResponse.json({ error: 'You don\'t have permission for this (ewash.subscriptions.view).' }, { status: 403 });
     }
 
     const { id } = await params;

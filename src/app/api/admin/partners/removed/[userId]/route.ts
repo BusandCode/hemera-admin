@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
-import { hasScope } from '@/lib/admin/vendors';
 
 // A partner whose business record was erased by the old Delete button can't be restored
 // (the record is gone). This lets that login register a business again in Hemera Business.
@@ -12,7 +12,7 @@ export async function DELETE(
   try {
     const admin = await getRequestAdmin();
     if (!admin) return NextResponse.json({ error: 'Not authorized' }, { status: 401 });
-    if (!hasScope(admin, 'food') && !hasScope(admin, 'ewash') && !hasScope(admin, 'vendors')) {
+    if (!can(admin, ['echop.partners.delete', 'ewash.partners.delete'])) {
       return NextResponse.json({ error: 'Missing scope' }, { status: 403 });
     }
 

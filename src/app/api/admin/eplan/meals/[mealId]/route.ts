@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
-import { MEAL_COLUMNS, canManageEplan, dbMessage, toKobo } from '@/lib/admin/eplan-meals';
+import { MEAL_COLUMNS, dbMessage, toKobo } from '@/lib/admin/eplan-meals';
 
 const STATUSES = ['surprise_pending', 'in_transit', 'delivered', 'delivery_failed', 'cancelled'];
 
@@ -10,7 +11,7 @@ const STATUSES = ['surprise_pending', 'in_transit', 'delivered', 'delivery_faile
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ mealId: string }> }) {
   try {
     const admin = await getRequestAdmin();
-    if (!canManageEplan(admin)) return NextResponse.json({ error: 'Missing scope: eplan' }, { status: 403 });
+    if (!can(admin, 'eplan.meals.edit')) return NextResponse.json({ error: 'You don\'t have permission for E-Plan meals.' }, { status: 403 });
     const { mealId } = await params;
     const body = (await request.json().catch(() => ({}))) as any;
 

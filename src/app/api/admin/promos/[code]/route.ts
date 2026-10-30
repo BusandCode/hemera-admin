@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 import { writeAudit } from '@/lib/admin/audit';
 
 export async function PATCH(
@@ -8,7 +8,7 @@ export async function PATCH(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'notifications');
+    requirePermission(admin, 'echop.promotions.manage');
 
     const { code } = await params;
     const body = await request.json();
@@ -48,7 +48,7 @@ export async function DELETE(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'notifications');
+    requirePermission(admin, 'echop.promotions.manage');
 
     const { code } = await params;
     const db = adminClient();

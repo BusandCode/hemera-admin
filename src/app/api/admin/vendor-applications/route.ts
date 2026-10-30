@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 import {
   VENDOR_COLUMNS,
   authInfo,
@@ -27,9 +28,9 @@ export async function GET(request: NextRequest) {
     const typeParam = (searchParams.get('type') ?? 'all') as 'all' | 'echop' | 'ewash';
 
     // Only show the categories this admin manages.
-    const allowed = (['echop', 'ewash'] as const).filter((c) => canReview(admin, c));
+    const allowed = (['echop', 'ewash'] as const).filter((c) => can(admin, `${c}.partners.view`));
     if (allowed.length === 0) {
-      return NextResponse.json({ error: 'Missing scope: vendors' }, { status: 403 });
+      return NextResponse.json({ error: 'You don\'t have permission to see partner requests.' }, { status: 403 });
     }
     const types =
       typeParam === 'all' ? [...allowed] : allowed.filter((c) => c === typeParam);

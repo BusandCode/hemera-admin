@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 
 function canView(admin: any): boolean {
   if (!admin) return false;
   if (admin.role === 'superadmin') return true;
-  return admin.scopes.includes('eplan') || admin.scopes.includes('finance');
+  return can(admin, 'eplan.plans.view');
 }
 
 export async function GET(
@@ -14,7 +15,7 @@ export async function GET(
   try {
     const admin = await getRequestAdmin();
     if (!canView(admin)) {
-      return NextResponse.json({ error: 'Missing scope: eplan or finance' }, { status: 403 });
+      return NextResponse.json({ error: 'You don\'t have permission for this (eplan.plans.view).' }, { status: 403 });
     }
 
     const { id } = await params;

@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 import { writeAudit } from '@/lib/admin/audit';
 
 export async function GET() {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'notifications');
+    requirePermission(admin, 'echop.promotions.view');
 
     const db = adminClient();
     const { data, error } = await db
@@ -26,7 +26,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'notifications');
+    requirePermission(admin, 'echop.promotions.manage');
 
     const body = await request.json();
     const code = String(body?.code ?? '').trim().toUpperCase();

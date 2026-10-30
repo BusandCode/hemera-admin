@@ -6,7 +6,7 @@ import { Plus, Shield } from 'lucide-react';
 import { useAdmins } from '@/lib/queries/admins';
 import { formatDateTime } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { accessLabel } from '@/components/admin/access-picker';
+import { roleLabel } from '@/lib/admin/permissions';
 
 export default function AdminsPage() {
   const { data, isLoading, error } = useAdmins();
@@ -36,7 +36,7 @@ export default function AdminsPage() {
             <tr className="border-b border-neutral-200 bg-neutral-50 text-left text-xs font-medium uppercase tracking-wider text-neutral-500">
               <th className="px-4 py-3">Admin</th>
               <th className="px-4 py-3">Role</th>
-              <th className="px-4 py-3">Scopes</th>
+              <th className="px-4 py-3">Roles &amp; access</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Last login</th>
             </tr>
@@ -85,17 +85,17 @@ export default function AdminsPage() {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-1">
-                    {a.scopes.slice(0, 4).map((s) => (
+                    {(a.role === 'superadmin' ? ['superadmin'] : a.roles?.length ? a.roles : [a.role]).map((r) => (
                       <span
-                        key={s}
+                        key={r}
                         className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-600"
                       >
-                        {accessLabel(s)}
+                        {roleLabel(r)}
                       </span>
                     ))}
-                    {a.scopes.length > 4 && (
-                      <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-600">
-                        +{a.scopes.length - 4}
+                    {a.role !== 'superadmin' && (
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700">
+                        {a.scopes.filter((s) => s.includes('.')).length} permissions
                       </span>
                     )}
                   </div>

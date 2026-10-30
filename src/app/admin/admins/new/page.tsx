@@ -16,7 +16,7 @@ import { generatePassword } from '@/lib/password';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { AccessPicker } from '@/components/admin/access-picker';
+import { PermissionPicker } from '@/components/admin/permission-picker';
 
 export default function InviteAdminPage() {
   const router = useRouter();
@@ -26,7 +26,8 @@ export default function InviteAdminPage() {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<AdminRole>('food_admin');
-  const [scopes, setScopes] = useState<string[]>(['admin']);
+  const [scopes, setScopes] = useState<string[]>([]);
+  const [roles, setRoles] = useState<string[]>([]);
   const [error, setError] = useState('');
 
   const [useInitialPassword, setUseInitialPassword] = useState(false);
@@ -70,6 +71,7 @@ export default function InviteAdminPage() {
         full_name: fullName.trim(),
         phone: phone.trim() || null,
         role,
+        roles: [role, ...roles.filter((r) => r !== role)],
         scopes,
         initialPassword: useInitialPassword ? password : undefined,
       });
@@ -239,8 +241,12 @@ export default function InviteAdminPage() {
         </div>
 
         <div className="space-y-2">
-          <Label>Roles — what this admin can manage</Label>
-          <AccessPicker value={scopes} onChange={setScopes} superadmin={String(role) === 'superadmin'} />
+          <Label>Roles and permissions</Label>
+          <PermissionPicker
+            mainRole={String(role)}
+            value={{ roles, scopes }}
+            onChange={(v) => { setRoles(v.roles); setScopes(v.scopes); }}
+          />
         </div>
 
         <div className="rounded-lg border border-neutral-200 p-4">

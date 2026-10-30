@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireAdminOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 import {
   normalizeOrderStatus,
   isSubscriptionOrder,
@@ -21,7 +22,7 @@ type OrderDbRow = {
 export async function GET(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
-    requireAdminOrThrow(admin);
+    requirePermission(admin, ['echop.orders.view', 'ewash.orders.view']);
 
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, Number(searchParams.get('page') ?? '1'));
@@ -43,6 +44,16 @@ export async function GET(request: NextRequest) {
         'id, user_id, order_type, status, total_kobo, metadata, created_at, status_updated_at',
         { count: 'exact' },
       );
+
+    // Only the order types this admin may see (E-Chop and E-Wash are separate permissions).
+    const seeChop = can(admin, 'echop.orders.view');
+    const seeWash = can(admin, 'ewash.orders.view');
+    if (!seeChop || !seeWash) {
+      if ((type === 'echop' && !seeChop) || ((type === 'ewash' || type === 'pay_per_order') && !seeWash) || type === 'eplan') {
+        return NextResponse.json({ error: "You don't have permission for these orders." }, { status: 403 });
+      }
+      query = query.eq('order_type', seeChop ? 'echop' : 'ewash');
+    }
 
     // Type filter
     if (type === 'echop') query = query.eq('order_type', 'echop');

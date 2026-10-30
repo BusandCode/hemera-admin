@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 
 type WithdrawalDbRow = {
   id: string;
@@ -19,7 +19,7 @@ type WithdrawalDbRow = {
 export async function GET(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'finance');
+    requirePermission(admin, 'finance.customer_withdrawals.view');
 
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, Number(searchParams.get('page') ?? '1'));

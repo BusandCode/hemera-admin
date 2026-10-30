@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireAdminOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
+import { can, domainOf } from '@/lib/admin/permissions';
 import { normalizeOrderStatus, isSubscriptionOrder } from '@/lib/orders/status';
 import { canonicalStatus } from '@/lib/orders/admin-steps';
 import { contactFor } from '@/lib/admin/order-contacts';
@@ -10,7 +11,7 @@ export async function GET(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireAdminOrThrow(admin);
+    requirePermission(admin, ['echop.orders.view', 'ewash.orders.view']);
 
     const { id } = await params;
     const db = adminClient();
@@ -25,6 +26,9 @@ export async function GET(
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    if (!can(admin, `${domainOf(order.order_type)}.orders.view`)) {
+      return NextResponse.json({ error: "You don't have permission for this order." }, { status: 403 });
+    }
 
     const [profileResult, authUserResult] = await Promise.all([
       db.from('profiles').select('full_name').eq('id', order.user_id).maybeSingle(),

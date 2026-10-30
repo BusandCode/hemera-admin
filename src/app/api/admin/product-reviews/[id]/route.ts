@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
+import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 import { writeAudit } from '@/lib/admin/audit';
 
 // Approve or reject a partner's product. The database notifies the partner.
@@ -9,7 +9,7 @@ export async function PATCH(
 ) {
   try {
     const admin = await getRequestAdmin();
-    requireScopeOrThrow(admin, 'food');
+    requirePermission(admin, 'echop.product_requests.approve');
 
     const { id } = await params;
     const body = await request.json().catch(() => ({}));

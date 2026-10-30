@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
-import { VENDOR_COLUMNS, hasScope, scopeFor, type VendorRow } from '@/lib/admin/vendors';
+import { can } from '@/lib/admin/permissions';
+import { VENDOR_COLUMNS, type VendorRow } from '@/lib/admin/vendors';
 
 // E-Wash partners (type=ewash) and E-Chop partners (type=echop), from `vendors`.
 // Only approved partners are listed here (status active or suspended);
@@ -11,9 +12,9 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const type = (searchParams.get('type') === 'ewash' ? 'ewash' : 'echop') as 'echop' | 'ewash';
 
-    const neededScope = scopeFor(type);
-    if (!hasScope(admin, neededScope)) {
-      return NextResponse.json({ error: `Missing scope: ${neededScope}` }, { status: 403 });
+    const neededScope = `${type}.partners.view`;
+    if (!can(admin, neededScope)) {
+      return NextResponse.json({ error: `You don't have permission for this (${neededScope}).` }, { status: 403 });
     }
 
     const search = (searchParams.get('search') ?? '').trim();

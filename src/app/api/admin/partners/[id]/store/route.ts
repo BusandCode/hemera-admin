@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin } from '@/lib/auth-server';
+import { can } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
-import { hasScope } from '@/lib/admin/vendors';
 
 // Review an E-Chop partner's store.
 //   approve  : pending | rejected | suspended → approved
@@ -21,8 +21,8 @@ export async function PATCH(
 ) {
   try {
     const admin = await getRequestAdmin();
-    if (!hasScope(admin, 'food') && !hasScope(admin, 'vendors')) {
-      return NextResponse.json({ error: 'Missing scope: food' }, { status: 403 });
+    if (!can(admin, 'echop.stores.approve')) {
+      return NextResponse.json({ error: 'You don\'t have permission to review stores (echop.stores.approve).' }, { status: 403 });
     }
 
     const { id: vendorId } = await params;
