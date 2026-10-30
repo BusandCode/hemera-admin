@@ -25,7 +25,7 @@ export default function InviteAdminPage() {
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState<AdminRole>('food_admin');
+  const [role, setRole] = useState<AdminRole>('food_admin');   // set from the roles below
   const [scopes, setScopes] = useState<string[]>([]);
   const [roles, setRoles] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -71,7 +71,7 @@ export default function InviteAdminPage() {
         full_name: fullName.trim(),
         phone: phone.trim() || null,
         role,
-        roles: [role, ...roles.filter((r) => r !== role)],
+        roles,
         scopes,
         initialPassword: useInitialPassword ? password : undefined,
       });
@@ -224,28 +224,17 @@ export default function InviteAdminPage() {
             <Label>Phone (optional)</Label>
             <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
-          <div className="space-y-2">
-            <Label>Main role</Label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as AdminRole)}
-              className="h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm"
-            >
-              {ROLE_OPTIONS.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
 
         <div className="space-y-2">
-          <Label>Roles and permissions</Label>
+          <Label>Access</Label>
           <PermissionPicker
-            mainRole={String(role)}
-            value={{ roles, scopes }}
-            onChange={(v) => { setRoles(v.roles); setScopes(v.scopes); }}
+            value={{ superadmin: String(role) === 'superadmin', roles, scopes }}
+            onChange={(v) => {
+              setRoles(v.roles);
+              setScopes(v.scopes);
+              setRole((v.superadmin ? 'superadmin' : v.roles[0] ?? 'food_admin') as AdminRole);
+            }}
           />
         </div>
 

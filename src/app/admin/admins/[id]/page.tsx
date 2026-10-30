@@ -186,20 +186,6 @@ export default function AdminDetailPage() {
             <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label>Main role</Label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as AdminRole)}
-              className="h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm"
-            >
-              {ROLE_OPTIONS.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-2">
             <Label>Status</Label>
             <select
               value={status}
@@ -213,11 +199,14 @@ export default function AdminDetailPage() {
         </div>
 
         <div className="mt-5 space-y-2">
-          <Label>Roles and permissions</Label>
+          <Label>Access</Label>
           <PermissionPicker
-            mainRole={String(role)}
-            value={{ roles, scopes }}
-            onChange={(v) => { setRoles(v.roles); setScopes(v.scopes); }}
+            value={{ superadmin: String(role) === 'superadmin', roles, scopes }}
+            onChange={(v) => {
+              setRoles(v.roles);
+              setScopes(v.scopes);
+              setRole((v.superadmin ? 'superadmin' : v.roles[0] ?? 'food_admin') as AdminRole);
+            }}
           />
         </div>
 

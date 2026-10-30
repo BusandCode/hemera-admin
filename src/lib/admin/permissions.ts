@@ -150,9 +150,9 @@ export function normalizeAdminAccess(input: { role?: unknown; roles?: unknown; s
   if (role === 'superadmin') return { ok: true, role, roles: [], scopes: [] };
   const valid = new Set(ROLES.map((r) => r.key as string));
   const asked = Array.isArray(input.roles) ? input.roles.map(String) : [];
-  const roles = [...new Set([role, ...asked])].filter((r) => valid.has(r));
-  if (roles.length === 0) return { ok: false, error: 'Choose a main role.' };
+  const roles = [...new Set(asked.length ? asked : [role])].filter((r) => valid.has(r));
+  if (roles.length === 0) return { ok: false, error: 'Choose at least one role.' };
   const scopes = cleanPermissions(roles, Array.isArray(input.scopes) ? input.scopes.map(String) : []);
-  if (scopes.length === 0) return { ok: false, error: 'Tick at least one permission.' };
+  if (scopes.length === 0) return { ok: false, error: 'Tick at least one section.' };
   return { ok: true, role: roles[0], roles, scopes };
 }

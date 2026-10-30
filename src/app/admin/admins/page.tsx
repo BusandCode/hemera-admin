@@ -95,7 +95,7 @@ export default function AdminsPage() {
                     ))}
                     {a.role !== 'superadmin' && (
                       <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700">
-                        {a.scopes.filter((s) => s.includes('.')).length} permissions
+                        {new Set(a.scopes.filter((s) => s.includes('.')).map((s) => s.split('.').slice(0, 2).join('.'))).size} sections
                       </span>
                     )}
                   </div>
