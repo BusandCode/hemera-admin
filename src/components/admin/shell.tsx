@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NavProgress } from '@/components/admin/nav-progress';
+import { ActionAlert } from '@/components/admin/action-alert';
 import { createClient } from '@/lib/supabase/client';
 
 type AdminInfo = {
@@ -284,6 +285,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 p-4 lg:p-6">{children}</main>
+        <ActionAlert />
         <NavProgress />
       </div>
     </div>
