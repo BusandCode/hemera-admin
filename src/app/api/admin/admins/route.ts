@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
         email,
         password: initialPassword,
         email_confirm: true,
-        user_metadata: { full_name, phone },
+        user_metadata: { full_name, phone, role: 'admin' },
       });
 
       if (createError || !created?.user) {
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       const redirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/login`;
       const { data: invited, error: inviteError } = await db.auth.admin.inviteUserByEmail(
         email,
-        { data: { full_name, phone }, redirectTo },
+        { data: { full_name, phone, role: 'admin' }, redirectTo },
       );
 
       if (inviteError || !invited?.user) {
