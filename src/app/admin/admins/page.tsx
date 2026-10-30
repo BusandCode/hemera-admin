@@ -6,6 +6,7 @@ import { Plus, Shield } from 'lucide-react';
 import { useAdmins } from '@/lib/queries/admins';
 import { formatDateTime } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { accessLabel } from '@/components/admin/access-picker';
 
 export default function AdminsPage() {
   const { data, isLoading, error } = useAdmins();
@@ -89,7 +90,7 @@ export default function AdminsPage() {
                         key={s}
                         className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-600"
                       >
-                        {s}
+                        {accessLabel(s)}
                       </span>
                     ))}
                     {a.scopes.length > 4 && (

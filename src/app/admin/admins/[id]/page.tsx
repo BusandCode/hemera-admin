@@ -18,6 +18,7 @@ import { formatDateTime } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { AccessPicker } from '@/components/admin/access-picker';
 
 export default function AdminDetailPage() {
   const params = useParams<{ id: string }>();
@@ -183,7 +184,7 @@ export default function AdminDetailPage() {
             <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label>Role</Label>
+            <Label>Main role</Label>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as AdminRole)}
@@ -210,23 +211,8 @@ export default function AdminDetailPage() {
         </div>
 
         <div className="mt-5 space-y-2">
-          <Label>Scopes</Label>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {SCOPE_OPTIONS.map((s) => (
-              <label
-                key={s}
-                className="flex items-center gap-2 rounded-md border border-neutral-200 px-3 py-2 text-sm"
-              >
-                <input
-                  type="checkbox"
-                  checked={scopes.includes(s)}
-                  onChange={() => toggleScope(s)}
-                  className="h-4 w-4"
-                />
-                <span className="capitalize">{s}</span>
-              </label>
-            ))}
-          </div>
+          <Label>Roles — what this admin can manage</Label>
+          <AccessPicker value={scopes} onChange={setScopes} superadmin={String(role) === 'superadmin'} />
         </div>
 
         {actionError && (
