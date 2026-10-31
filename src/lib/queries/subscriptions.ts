@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export type SubscriptionRow = {
   id: string;
@@ -13,7 +13,7 @@ export type SubscriptionRow = {
   duration_months: number | null;
   amount_kobo: number;
   status: string;
-  canonical_status: 'active' | 'completed' | 'pending' | 'cancelled';
+  canonical_status: 'active' | 'suspended' | 'completed' | 'pending' | 'cancelled';
   tx_ref: string | null;
   created_at: string;
 };
@@ -23,6 +23,7 @@ export type SubscriptionsListResponse = {
   total: number;
   totals: {
     active: number;
+    suspended?: number;
     completed: number;
     pending: number;
     cancelled: number;
@@ -43,14 +44,18 @@ export type SubscriptionDetailResponse = {
     rollover_pickups: number;
     rollover_items: number;
     rollover_large: number;
+    suspended_at?: string | null;
+    status_reason?: string | null;
+    status_changed_at?: string | null;
   } | null;
+  can_manage?: boolean;
 };
 
 export function useSubscriptionsList(params: {
   page: number;
   pageSize: number;
   search: string;
-  status: 'all' | 'active' | 'completed' | 'pending' | 'cancelled';
+  status: 'all' | 'active' | 'suspended' | 'completed' | 'pending' | 'cancelled';
 }) {
   const qs = new URLSearchParams({
     page: String(params.page),
@@ -72,6 +77,7 @@ export function useSubscriptionsList(params: {
       return res.json();
     },
     staleTime: 20_000,
+    refetchInterval: 30_000,
   });
 }
 
@@ -87,5 +93,22 @@ export function useSubscriptionDetail(id: string | undefined) {
       }
       return res.json();
     },
+  });
+}
+
+export function useSubscriptionAction(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ action, reason }: { action: 'suspend' | 'cancel' | 'restore'; reason?: string }) => {
+      const res = await fetch(`/api/admin/subscriptions/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, reason }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((body as any)?.error ?? `Request failed (${res.status})`);
+      return body;
+    },
+    onSuccess: () => qc.invalidateQueries(),
   });
 }

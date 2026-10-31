@@ -55,7 +55,7 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
-  { label: 'Users', href: '/admin/users', icon: Users, perm: ['support.customers.view', 'echop.partners.view', 'ewash.partners.view'] },
+  { label: 'Users', href: '/admin/users', icon: Users, perm: ['support.customers.view'] },
   { label: 'Suspended Accounts', href: '/admin/suspended-accounts', icon: UserX, perm: ['support.customers.edit'] },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, perm: ['echop.orders.view', 'ewash.orders.view'] },
   { label: 'Dispatch', href: '/admin/dispatch', icon: Truck, perm: ['echop.dispatch.view', 'ewash.dispatch.view'] },

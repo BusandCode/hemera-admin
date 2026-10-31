@@ -1,30 +1,30 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Search, RotateCcw, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { Search, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/lib/confirm';
 import { formatNaira, formatDate } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import {
-  useAccountLifecycle,
-  useAdminRole,
-  useRestrictedAccounts,
-  type RestrictedAccount,
-} from '@/lib/queries/accounts';
+import { useRestrictedAccounts, type RestrictedAccount } from '@/lib/queries/accounts';
+import { useAccountAction } from '@/lib/queries/users';
+
+// Accounts without access: suspended, or deleted (by the user or an admin).
+// Nothing is ever erased here — deleted accounts keep their orders, payments and history.
 
 const KIND_TABS = [
   { key: 'all', label: 'All' },
-  { key: 'user_deleted', label: 'Deleted by user' },
+  { key: 'user_deleted', label: 'Deleted' },
   { key: 'suspended', label: 'Suspended' },
 ] as const;
 
 type KindKey = (typeof KIND_TABS)[number]['key'];
 
 const KIND_LABELS: Record<RestrictedAccount['kind'], string> = {
-  user_deleted: 'Deleted by user',
-  suspended: 'Suspended',
+  user_deleted: 'Deleted',
+  suspended: 'Inactive',
 };
 
 const KIND_STYLES: Record<RestrictedAccount['kind'], string> = {
@@ -40,10 +40,7 @@ export default function SuspendedAccountsPage() {
   const [search, setSearch] = useState('');
 
   const { data, isLoading, error } = useRestrictedAccounts();
-  const { data: role } = useAdminRole();
-  const lifecycle = useAccountLifecycle();
-
-  const isSuperadmin = role === 'superadmin';
+  const lifecycle = useAccountAction();
   const busyUserId = lifecycle.isPending ? lifecycle.variables?.userId : undefined;
 
   const counts = useMemo(() => {
@@ -65,47 +62,18 @@ export default function SuspendedAccountsPage() {
   }, [data, kind, search]);
 
   async function handleReactivate(a: RestrictedAccount) {
+    const deleted = a.kind === 'user_deleted';
     const ok = await confirmDialog({
-      title: `Reactivate ${displayName(a)}?`,
-      description:
-        'They will be able to sign in again with their existing password, and their email will no longer be reserved.',
-      confirmLabel: 'Reactivate account',
+      title: deleted ? `Restore ${displayName(a)}?` : `Reactivate ${displayName(a)}?`,
+      description: 'They will be able to sign in again with their existing password.',
+      confirmLabel: deleted ? 'Restore account' : 'Reactivate account',
     });
     if (!ok) return;
     try {
-      await lifecycle.mutateAsync({ action: 'reactivate', userId: a.user_id });
-      toast.success(`${displayName(a)} has been reactivated`);
+      await lifecycle.mutateAsync({ action: deleted ? 'restore' : 'reactivate', userId: a.user_id });
+      toast.success(`${displayName(a)} can use Hemera again`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Reactivation failed.');
-    }
-  }
-
-  async function handlePurge(a: RestrictedAccount) {
-    if (a.wallet_balance_kobo > 0) {
-      toast.error(
-        `Refund the ${formatNaira(a.wallet_balance_kobo)} wallet balance before permanently deleting this account.`,
-      );
-      return;
-    }
-    const ok = await confirmDialog({
-      title: `Permanently delete ${displayName(a)}?`,
-      description:
-        'This removes the account and its sign-in for good. It cannot be reactivated afterwards.',
-      confirmLabel: 'Permanently delete',
-    });
-    if (!ok) return;
-    try {
-      const result = await lifecycle.mutateAsync({ action: 'purge', userId: a.user_id });
-      const days = result?.emailRetentionDays;
-      const emailNote =
-        days === 0
-          ? 'The email can be used again.'
-          : days
-            ? `The email stays reserved for ${days} days.`
-            : 'The email stays reserved.';
-      toast.success(`${displayName(a)} was permanently deleted. ${emailNote}`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Permanent deletion failed.');
+      toast.error(err instanceof Error ? err.message : 'Could not update the account.');
     }
   }
 
@@ -114,7 +82,7 @@ export default function SuspendedAccountsPage() {
       <div>
         <h1 className="text-2xl font-semibold text-neutral-900">Suspended Accounts</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          {counts.all} {counts.all === 1 ? 'account' : 'accounts'} without app access
+          {counts.all} {counts.all === 1 ? 'account' : 'accounts'} without app access. Deleting never erases orders, payments or history.
         </p>
       </div>
 
@@ -222,37 +190,23 @@ export default function SuspendedAccountsPage() {
                         : '—'}
                   </td>
                   <td className="px-4 py-3">
-                    {a.kind === 'user_deleted' ? (
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={lifecycle.isPending}
-                          onClick={() => handleReactivate(a)}
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          {busy && lifecycle.variables?.action === 'reactivate'
-                            ? 'Reactivating…'
-                            : 'Reactivate'}
-                        </Button>
-                        {isSuperadmin && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={lifecycle.isPending}
-                            onClick={() => handlePurge(a)}
-                            className="border-red-200 text-[#E23A2E] hover:bg-red-50 hover:text-[#E23A2E]"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            {busy && lifecycle.variables?.action === 'purge'
-                              ? 'Deleting…'
-                              : 'Delete permanently'}
-                          </Button>
-                        )}
-                      </div>
-                    ) : (
-                      <p className="text-right text-xs text-neutral-400">No actions here</p>
-                    )}
+                    <div className="flex justify-end gap-2">
+                      <Link
+                        href={`/admin/users/${a.user_id}`}
+                        className="inline-flex items-center rounded-md border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+                      >
+                        Open profile
+                      </Link>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={lifecycle.isPending}
+                        onClick={() => handleReactivate(a)}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        {busy ? 'Saving…' : a.kind === 'user_deleted' ? 'Restore' : 'Reactivate'}
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               );

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin, requireScopeOrThrow } from '@/lib/auth-server';
 import { can } from '@/lib/admin/permissions';
-import { normalizeSubscriptionStatus } from '@/lib/subscriptions/status';
+import { planForOrder, subscriptionStatus } from '@/lib/subscriptions/status';
 
 type OrderRow = {
   id: string;
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     if (!(admin?.role === 'superadmin')) {
       if (!can(admin, 'ewash.subscriptions.view')) {
         return NextResponse.json(
-          { error: 'You don\'t have permission for this (ewash.subscriptions.view).' },
+          { error: 'You don\'t have access to this.' },
           { status: 403 },
         );
       }
@@ -34,7 +34,8 @@ export async function GET(request: NextRequest) {
       | 'active'
       | 'completed'
       | 'pending'
-      | 'cancelled';
+      | 'cancelled'
+      | 'suspended';
 
     const db = adminClient();
 
@@ -48,7 +49,9 @@ export async function GET(request: NextRequest) {
 
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
-    query = query.range(from, to);
+    // With a status filter or search, filter everything first and page afterwards.
+    const filterLater = status !== 'all' || !!search;
+    if (!filterLater) query = query.range(from, to);
 
     const { data: orders, error: orderError, count } = await query;
     if (orderError) {
@@ -58,17 +61,19 @@ export async function GET(request: NextRequest) {
     const rows = (orders ?? []) as OrderRow[];
     const userIds = Array.from(new Set(rows.map((r) => r.user_id)));
 
-    const [{ data: profiles }, authResult, { data: totalsData }] = await Promise.all([
+    const [{ data: profiles }, authResult, { data: totalsData }, { data: planRows }] = await Promise.all([
       userIds.length
         ? db.from('profiles').select('id, full_name').in('id', userIds)
         : Promise.resolve({ data: [] as any[] }),
       db.auth.admin.listUsers({ page: 1, perPage: 1000 }),
       db
         .from('orders')
-        .select('status')
+        .select('status, user_id, created_at')
         .eq('order_type', 'ewash')
         .eq('metadata->>kind', 'subscription'),
+      db.from('wash_plans').select('id, user_id, status, ends_at, starts_at, created_at'),
     ]);
+    const plans = (planRows ?? []) as { id: string; user_id: string; status: string; ends_at: string; starts_at: string | null; created_at: string | null }[];
 
     const profileMap = new Map<string, string | null>(
       (profiles ?? []).map((p: any) => [p.id, p.full_name ?? null]),
@@ -80,7 +85,8 @@ export async function GET(request: NextRequest) {
 
     let enriched = rows.map((r) => {
       const meta = (r.metadata ?? {}) as Record<string, unknown>;
-      const canonical = normalizeSubscriptionStatus(r.status);
+      const plan = planForOrder(r, plans);
+      const canonical = subscriptionStatus(r.status, plan);
       return {
         id: r.id,
         ref: (meta.ref as string | undefined) ?? null,
@@ -118,15 +124,17 @@ export async function GET(request: NextRequest) {
     }
 
     // Aggregate counts across the whole subscription table
-    const totals = { active: 0, completed: 0, pending: 0, cancelled: 0 };
-    for (const row of (totalsData ?? []) as { status: string }[]) {
-      const c = normalizeSubscriptionStatus(row.status);
-      totals[c]++;
+    const totals = { active: 0, suspended: 0, completed: 0, pending: 0, cancelled: 0 };
+    for (const row of (totalsData ?? []) as { status: string; user_id: string; created_at: string }[]) {
+      totals[subscriptionStatus(row.status, planForOrder(row, plans))]++;
     }
+
+    const filteredTotal = enriched.length;
+    if (filterLater) enriched = enriched.slice(from, to + 1);
 
     return NextResponse.json({
       rows: enriched,
-      total: status === 'all' && !search ? count ?? enriched.length : enriched.length,
+      total: filterLater ? filteredTotal : count ?? enriched.length,
       totals,
     });
   } catch (err) {

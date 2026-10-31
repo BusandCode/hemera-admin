@@ -1,6 +1,7 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AccountStatus } from '@/lib/admin/account-status';
 
 export type UserRow = {
   id: string;
@@ -12,7 +13,10 @@ export type UserRow = {
   state: string | null;
   lga: string | null;
   wallet_balance_kobo: number;
-  status: 'active' | 'suspended';
+  status: AccountStatus;
+  deleted_at?: string | null;
+  status_changed_at?: string | null;
+  is_admin_login?: boolean;
   created_at: string;
 };
 
@@ -84,6 +88,7 @@ export function useUserDetail(id: string | undefined) {
   return useQuery<UserDetailResponse>({
     queryKey: ['admin', 'user', id],
     enabled: !!id,
+    refetchInterval: 30_000,
     queryFn: async () => {
       const res = await fetch(`/api/admin/users/${id}`, { cache: 'no-store' });
       if (!res.ok) {
@@ -92,5 +97,26 @@ export function useUserDetail(id: string | undefined) {
       }
       return res.json();
     },
+  });
+}
+
+export type AccountAction = 'suspend' | 'reactivate' | 'delete' | 'restore';
+
+/** Suspend / reactivate / delete / restore an account. Every list and page refreshes straight away. */
+export function useAccountAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ userId, action, reason }: { userId: string; action: AccountAction; reason?: string }) => {
+      const res = await fetch(`/api/admin/users/${userId}/status`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, reason }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((body as any)?.error ?? `Request failed (${res.status})`);
+      return body as { ok: true };
+    },
+    onSuccess: () => qc.invalidateQueries(),
   });
 }

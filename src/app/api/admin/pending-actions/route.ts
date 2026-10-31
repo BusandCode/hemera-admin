@@ -49,6 +49,39 @@ export async function GET() {
       });
     }
 
+    // 1b) Verification documents waiting for review
+    {
+      const kinds = ['echop', 'ewash'].filter((c) => can(`${c}.partners.approve`));
+      if (kinds.length) {
+        await safe(async () => {
+          const { data, count, error } = await db
+            .from('vendors')
+            .select('id, business_name, category, status', { count: 'exact' })
+            .eq('verification_status', 'pending')
+            .in('category', kinds)
+            .order('verification_submitted_at', { ascending: true })
+            .limit(1);
+          if (error) return;
+          const n = count ?? 0;
+          const first = (data ?? [])[0] as any;
+          if (n > 0 && first) {
+            items.push({
+              key: 'documents',
+              count: n,
+              title: n === 1 ? 'Documents to review' : `${n} partners sent documents`,
+              message: n === 1
+                ? `${first.business_name} (${kindLabel(first.category)}) sent their verification documents.`
+                : `${plural(n, 'partner')} sent verification documents. First: ${first.business_name}.`,
+              href: first.status === 'pending'
+                ? `/admin/partner-requests/${first.id}`
+                : `/admin/partners/${String(first.category).includes('wash') ? 'ewash' : 'echop'}/${first.id}`,
+              cta: 'Review documents',
+            });
+          }
+        });
+      }
+    }
+
     // 2) New stores (E-Chop) waiting for review
     if (can('echop.stores.approve')) {
       await safe(async () => {

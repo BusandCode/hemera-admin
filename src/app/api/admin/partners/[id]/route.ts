@@ -37,7 +37,7 @@ export async function GET(
 
     const neededScope = `${domainOf(v.category)}.partners.view`;
     if (!can(admin, neededScope)) {
-      return NextResponse.json({ error: `You don't have permission for this (${neededScope}).` }, { status: 403 });
+      return NextResponse.json({ error: `You don't have access to this.` }, { status: 403 });
     }
 
     const { data: delRow } = await db.from('vendors').select('deleted_at').eq('id', v.id).maybeSingle();
@@ -198,7 +198,7 @@ export async function PATCH(
 
     const neededScope = `${domainOf(v.category)}.partners.edit`;
     if (!can(admin, neededScope)) {
-      return NextResponse.json({ error: `You don't have permission for this (${neededScope}).` }, { status: 403 });
+      return NextResponse.json({ error: `You don't have access to this.` }, { status: 403 });
     }
 
     const body = await request.json().catch(() => ({}));
@@ -263,7 +263,7 @@ export async function DELETE(
 
     const neededScope = `${domainOf(v.category)}.partners.delete`;
     if (!can(admin, neededScope)) {
-      return NextResponse.json({ error: `You don't have permission for this (${neededScope}).` }, { status: 403 });
+      return NextResponse.json({ error: `You don't have access to this.` }, { status: 403 });
     }
 
     // Soft delete: the partner is kept (marked deleted + suspended) so they can be restored.

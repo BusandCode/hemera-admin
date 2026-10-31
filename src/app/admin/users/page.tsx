@@ -6,10 +6,19 @@ import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useUsersWithRoles, type UserRoleFilter } from '@/lib/queries/users-roles';
 import { RoleBadges } from '@/components/admin/role-badges';
 import { formatNaira, formatDate } from '@/lib/utils';
+import { ACCOUNT_STATUS_LABEL, type AccountStatus } from '@/lib/admin/account-status';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 const PAGE_SIZE = 25;
+
+type StatusTab = 'all' | 'active' | 'suspended' | 'deleted';
+const STATUS_TABS: { key: StatusTab; label: string; count: 'all' | 'active' | 'inactive' | 'deleted' }[] = [
+  { key: 'all', label: 'All', count: 'all' },
+  { key: 'active', label: 'Active', count: 'active' },
+  { key: 'suspended', label: 'Suspended', count: 'inactive' },
+  { key: 'deleted', label: 'Deleted', count: 'deleted' },
+];
 
 const ROLE_TABS: { key: UserRoleFilter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -21,7 +30,7 @@ const ROLE_TABS: { key: UserRoleFilter; label: string }[] = [
 export default function UsersPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<'all' | 'active' | 'suspended'>('all');
+  const [status, setStatus] = useState<StatusTab>('all');
   const [role, setRole] = useState<UserRoleFilter>('all');
 
   const { data, isLoading, error } = useUsersWithRoles({
@@ -83,20 +92,21 @@ export default function UsersPage() {
         </div>
 
         <div className="flex gap-1 rounded-lg border border-neutral-200 bg-white p-1">
-          {(['all', 'active', 'suspended'] as const).map((s) => (
+          {STATUS_TABS.map((s) => (
             <button
-              key={s}
+              key={s.key}
               onClick={() => {
-                setStatus(s);
+                setStatus(s.key);
                 setPage(1);
               }}
               className={
-                status === s
-                  ? 'rounded-md bg-chrome px-3 py-1.5 text-xs font-medium capitalize text-white'
-                  : 'rounded-md px-3 py-1.5 text-xs font-medium capitalize text-neutral-600 hover:bg-neutral-100'
+                status === s.key
+                  ? 'rounded-md bg-chrome px-3 py-1.5 text-xs font-medium text-white'
+                  : 'rounded-md px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100'
               }
             >
-              {s}
+              {s.label}
+              {data?.statusCounts ? <span className="ml-1 opacity-70">{data.statusCounts[s.count] ?? 0}</span> : null}
             </button>
           ))}
         </div>
@@ -150,7 +160,7 @@ export default function UsersPage() {
                     {u.full_name ?? 'Unnamed'}
                   </Link>
                   <div className="text-xs capitalize text-neutral-500">
-                    {(u as { business_name?: string | null }).business_name ?? u.gender ?? '—'}
+                    {u.business_name ?? u.gender ?? '—'}
                   </div>
                 </td>
                 <td className="px-4 py-3">
@@ -211,16 +221,16 @@ export default function UsersPage() {
   );
 }
 
-function StatusPill({ status }: { status: 'active' | 'suspended' }) {
-  const styles =
-    status === 'active'
-      ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-      : 'bg-red-50 text-red-700 ring-red-200';
+const STATUS_STYLE: Record<AccountStatus, string> = {
+  active: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  inactive: 'bg-red-50 text-red-700 ring-red-200',
+  deleted: 'bg-neutral-100 text-neutral-600 ring-neutral-300',
+};
+
+function StatusPill({ status }: { status: AccountStatus }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ${styles}`}
-    >
-      {status}
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${STATUS_STYLE[status] ?? STATUS_STYLE.active}`}>
+      {ACCOUNT_STATUS_LABEL[status] ?? 'Active'}
     </span>
   );
 }

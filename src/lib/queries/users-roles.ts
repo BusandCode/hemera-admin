@@ -3,6 +3,7 @@
 // Users list with roles (customer / partner / admin) and a role filter, via /api/admin/users.
 import { useQuery } from '@tanstack/react-query';
 import type { RoleBadge } from '@/components/admin/role-badges';
+import type { AccountStatus } from '@/lib/admin/account-status';
 
 export type UserRoleFilter = 'all' | 'customer' | 'partner' | 'admin';
 
@@ -16,7 +17,8 @@ export type UserListRow = {
   state: string | null;
   lga: string | null;
   wallet_balance_kobo: number;
-  status: 'active' | 'suspended';
+  status: AccountStatus;
+  business_name?: string | null;
   roles: RoleBadge[];
   created_at: string;
 };
@@ -25,7 +27,7 @@ export function useUsersWithRoles(params: {
   page: number;
   pageSize: number;
   search: string;
-  status: 'all' | 'active' | 'suspended';
+  status: 'all' | 'active' | 'suspended' | 'deleted';
   role: UserRoleFilter;
 }) {
   const qs = new URLSearchParams({
@@ -45,7 +47,11 @@ export function useUsersWithRoles(params: {
         rows: UserListRow[];
         total: number;
         counts: Record<UserRoleFilter, number>;
+        statusCounts?: { all: number; active: number; inactive: number; deleted: number };
       };
     },
+    // Accounts move between Active / Suspended / Deleted without reloading the page.
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
   });
 }

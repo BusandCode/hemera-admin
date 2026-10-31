@@ -16,7 +16,7 @@ export async function POST(
   try {
     const admin = await getRequestAdmin();
     if (!canCancel(admin)) {
-      return NextResponse.json({ error: 'You don\'t have permission for this (eplan.plans.manage).' }, { status: 403 });
+      return NextResponse.json({ error: 'You don\'t have access to this.' }, { status: 403 });
     }
 
     const { id } = await params;

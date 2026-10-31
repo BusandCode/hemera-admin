@@ -26,7 +26,7 @@ export async function POST(
 
     const neededScope = `${domainOf((v as any).category)}.partners.delete`;
     if (!can(admin, neededScope)) {
-      return NextResponse.json({ error: `You don't have permission for this (${neededScope}).` }, { status: 403 });
+      return NextResponse.json({ error: `You don't have access to this.` }, { status: 403 });
     }
     if (!(v as any).deleted_at) return NextResponse.json({ ok: true, already: true });
 

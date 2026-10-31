@@ -94,8 +94,7 @@ export function requireScopeOrThrow(admin: CurrentAdmin | null, scope: string): 
 export function requirePermission(admin: CurrentAdmin | null, perm: string | string[]): CurrentAdmin {
   const a = requireAdminOrThrow(admin);
   if (!can(a, perm)) {
-    const list = Array.isArray(perm) ? perm.join(' or ') : perm;
-    throw new Response(JSON.stringify({ error: `You don't have permission for this (${list}).` }), {
+    throw new Response(JSON.stringify({ error: "You don't have access to this. Ask a superadmin if you need it." }), {
       status: 403,
       headers: { 'content-type': 'application/json' },
     });

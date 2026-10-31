@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
     if (!canViewEplan(admin)) {
-      return NextResponse.json({ error: 'You don\'t have permission for this (eplan.plans.view).' }, { status: 403 });
+      return NextResponse.json({ error: 'You don\'t have access to this.' }, { status: 403 });
     }
 
     const { searchParams } = new URL(request.url);

@@ -10,6 +10,7 @@ import { confirmDialog } from '@/lib/confirm';
 import { formatDate, formatNaira } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { StatusPill } from '@/components/admin/vendor-partners-list';
+import { PartnerDocuments } from '@/components/admin/partner-documents';
 import { FullRecord } from '@/components/admin/full-record';
 
 // Laid out like the Hemera Business app: Home → Orders → Earnings → Store/Services → Profile.
@@ -287,6 +288,8 @@ export default function PartnerDetailPage() {
             </Button>
           </div>
         )}
+
+        <PartnerDocuments vendorId={partner.id} />
 
         <div className="mt-6 flex gap-1 overflow-x-auto border-b border-neutral-100">
           {TABS.map((t) => (

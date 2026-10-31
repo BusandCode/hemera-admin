@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
-import { can, domainOf, isSuperadmin } from '@/lib/admin/permissions';
-import { ANY_ACCOUNT_VIEW } from '@/lib/admin/account-access';
+import { isSuperadmin } from '@/lib/admin/permissions';
 import { getUserRoles, type RoleKey } from '@/lib/admin/user-roles';
+import { accountStatus, type AccountStatus } from '@/lib/admin/account-status';
 
 // Every Hemera account (customer app, partner app and admin logins), with its roles.
 // The list starts from the login accounts, so partners who never opened the customer app
@@ -15,6 +15,7 @@ type ProfileRow = {
   gender: string | null;
   photo_url: string | null;
   created_at: string;
+  account_status?: string | null;
 };
 
 type AddressRow = { user_id: string; state: string | null; lga: string | null };
@@ -36,21 +37,25 @@ async function listAllAuthUsers(db: any): Promise<any[]> {
 export async function GET(request: NextRequest) {
   try {
     const admin = await getRequestAdmin();
-    requirePermission(admin, ANY_ACCOUNT_VIEW);
+    requirePermission(admin, 'support.customers.view');
 
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, Number(searchParams.get('page') ?? '1'));
     const pageSize = Math.min(100, Math.max(10, Number(searchParams.get('pageSize') ?? '25')));
     const search = (searchParams.get('search') ?? '').trim().toLowerCase();
-    const status = (searchParams.get('status') ?? 'all') as 'all' | 'active' | 'suspended';
+    // Status tabs: all · active · suspended (shown as Inactive) · deleted
+    const statusParam = String(searchParams.get('status') ?? 'all');
+    const status: 'all' | AccountStatus =
+      statusParam === 'suspended' || statusParam === 'inactive' ? 'inactive'
+        : statusParam === 'active' || statusParam === 'deleted' ? statusParam : 'all';
     const role = (searchParams.get('role') ?? 'all') as 'all' | RoleKey;
 
     const db = adminClient();
 
     const [authUsers, profilesRes, vendorsRes] = await Promise.all([
       listAllAuthUsers(db),
-      db.from('profiles').select('id, full_name, phone, gender, photo_url, created_at'),
-      db.from('vendors').select('user_id, business_name, business_phone, state, lga, logo_url, category'),
+      db.from('profiles').select('*'),
+      db.from('vendors').select('user_id, business_name, business_phone, state, lga, logo_url, category, status, deleted_at'),
     ]);
     if (profilesRes.error) return NextResponse.json({ error: profilesRes.error.message }, { status: 500 });
 
@@ -61,7 +66,8 @@ export async function GET(request: NextRequest) {
     let rows = authUsers.map((u) => {
       const p = profileBy.get(u.id);
       const v = vendorBy.get(u.id);
-      const banned = !!u.banned_until && new Date(u.banned_until).getTime() > Date.now();
+      const userRoles = roles.get(u.id) ?? [];
+      const st = accountStatus(p, v, u, userRoles.some((x) => x.key === 'customer'));
       return {
         id: u.id as string,
         full_name:
@@ -74,27 +80,20 @@ export async function GET(request: NextRequest) {
         state: null as string | null,
         lga: null as string | null,
         wallet_balance_kobo: 0,
-        status: (banned ? 'suspended' : 'active') as 'active' | 'suspended',
-        roles: roles.get(u.id) ?? [],
+        status: st,
+        roles: userRoles,
         created_at: (p?.created_at ?? u.created_at) as string,
       };
     });
 
-    // Only the kinds of accounts this admin may see: customers, E-Chop partners, E-Wash partners
-    // and admin logins are separate permissions.
+    // Users = customer accounts. Partners are under E-Chop / E-Wash; admin logins are superadmin only.
     if (!isSuperadmin(admin)) {
-      const seeCustomers = can(admin, 'support.customers.view');
-      const seeChop = can(admin, 'echop.partners.view');
-      const seeWash = can(admin, 'ewash.partners.view');
       rows = rows.filter((r) => {
         const keys = new Set(r.roles.map((x: any) => x.key));
-        if (keys.has('admin')) return false;
-        if (keys.has('partner')) return domainOf(vendorBy.get(r.id)?.category) === 'ewash' ? seeWash : seeChop;
-        return seeCustomers;
+        return !keys.has('admin') && !keys.has('partner');
       });
     }
 
-    if (status !== 'all') rows = rows.filter((r) => r.status === status);
     if (search) {
       rows = rows.filter(
         (r) =>
@@ -103,6 +102,11 @@ export async function GET(request: NextRequest) {
           (r.email ?? '').toLowerCase().includes(search),
       );
     }
+
+    // Counts for the status tabs (after search, before the status filter).
+    const statusCounts = { all: rows.length, active: 0, inactive: 0, deleted: 0 };
+    for (const r of rows) statusCounts[r.status]++;
+    if (status !== 'all') rows = rows.filter((r) => r.status === status);
 
     // Counts for the role tabs (after the status/search filters, before the role filter).
     const counts = { all: rows.length, customer: 0, partner: 0, admin: 0 };
@@ -141,7 +145,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ rows: pageRows, total, counts });
+    return NextResponse.json({ rows: pageRows, total, counts, statusCounts });
   } catch (err) {
     if (err instanceof Response) return err;
     console.error('[users list]', err);

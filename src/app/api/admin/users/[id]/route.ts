@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { adminClient, getRequestAdmin, requirePermission } from '@/lib/auth-server';
 import { ANY_ACCOUNT_VIEW, canSeeAccount } from '@/lib/admin/account-access';
 import { getUserRoles } from '@/lib/admin/user-roles';
+import { accountStatus } from '@/lib/admin/account-status';
 
 export async function GET(
   _request: NextRequest,
@@ -20,7 +21,7 @@ export async function GET(
     const [profileResult, authUserResult] = await Promise.all([
       db
         .from('profiles')
-        .select('id, full_name, phone, gender, photo_url, created_at')
+        .select('*')
         .eq('id', id)
         .maybeSingle(),
       db.auth.admin.getUserById(id),
@@ -37,7 +38,7 @@ export async function GET(
     // Partner (Hemera Business) details, used when the customer profile doesn't have them.
     const { data: vendorRow } = await db
       .from('vendors')
-      .select('id, business_name, category, status, business_phone, business_email, address, state, lga, logo_url, created_at')
+      .select('id, business_name, category, status, business_phone, business_email, address, state, lga, logo_url, created_at, deleted_at')
       .eq('user_id', id)
       .maybeSingle();
     const v = (vendorRow ?? null) as any;
@@ -74,8 +75,8 @@ export async function GET(
     ]);
 
     const authData = (authUserResult as any)?.data?.user;
-    const banned =
-      !!authData?.banned_until && new Date(authData.banned_until).getTime() > Date.now();
+    const status = accountStatus(profileResult.data as any, v, authData, roles.some((r) => r.key === 'customer'));
+    const isAdminLogin = roles.some((r) => r.key === 'admin');
 
     const addresses = addressesResult.data ?? [];
     // Location = the default address; if that has no state, the newest address that does.
@@ -96,7 +97,10 @@ export async function GET(
         lga: defaultAddr?.lga ?? v?.lga ?? null,
         address: v?.address ?? null,
         wallet_balance_kobo: Number(walletResult.data?.balance_kobo ?? 0),
-        status: banned ? 'suspended' : 'active',
+        status,
+        deleted_at: (profileResult.data as any)?.deleted_at ?? v?.deleted_at ?? null,
+        status_changed_at: (profileResult.data as any)?.status_changed_at ?? null,
+        is_admin_login: isAdminLogin,
         roles,
         created_at: profile.created_at,
       },
@@ -107,6 +111,7 @@ export async function GET(
             category: v.category,
             kind_label: v.category === 'ewash' ? 'E-Wash' : 'E-Chop',
             status: v.status,
+            deleted_at: v.deleted_at ?? null,
             business_email: v.business_email || null,
             business_phone: v.business_phone || null,
             address: v.address || null,

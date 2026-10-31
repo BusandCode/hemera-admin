@@ -12,7 +12,7 @@ export async function GET() {
   try {
     const admin = await getRequestAdmin();
     if (!canView(admin)) {
-      return NextResponse.json({ error: 'You don\'t have permission for this (eplan.payments.view).' }, { status: 403 });
+      return NextResponse.json({ error: 'You don\'t have access to this.' }, { status: 403 });
     }
 
     const db = adminClient();

@@ -7,6 +7,7 @@ import { useUserDetail } from '@/lib/queries/users';
 import { formatNaira, formatDate, formatDateTime } from '@/lib/utils';
 import { RoleBadges, type RoleBadge } from '@/components/admin/role-badges';
 import { FullRecord } from '@/components/admin/full-record';
+import { AccountControls } from '@/components/admin/account-controls';
 
 export default function UserDetailPage() {
   const params = useParams<{ id: string }>();
@@ -125,6 +126,19 @@ export default function UserDetailPage() {
             </div>
           )}
         </div>
+        {user.is_admin_login ? (
+          <p className="mt-5 border-t border-neutral-100 pt-4 text-xs text-neutral-500">
+            This is an admin login. Manage it under Admins.
+          </p>
+        ) : (
+          <AccountControls
+            userId={user.id}
+            name={partner?.business_name ?? user.full_name ?? 'this account'}
+            status={user.status}
+            walletKobo={user.wallet_balance_kobo}
+            isPartner={!!partner}
+          />
+        )}
       </div>
 
       {showCustomerCards && (

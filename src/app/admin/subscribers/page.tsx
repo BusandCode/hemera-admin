@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 
 const PAGE_SIZE = 25;
 
-const STATUS_TABS = ['all', 'active', 'completed', 'pending', 'cancelled'] as const;
+const STATUS_TABS = ['all', 'active', 'suspended', 'completed', 'pending', 'cancelled'] as const;
 type StatusKey = (typeof STATUS_TABS)[number];
 
 export default function SubscribersPage() {
@@ -45,8 +45,9 @@ export default function SubscribersPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-5">
         <StatCard label="Active" value={totals.active} tone="emerald" />
+        <StatCard label="Suspended" value={(totals as { suspended?: number }).suspended ?? 0} tone="amber" />
         <StatCard label="Completed" value={totals.completed} tone="blue" />
         <StatCard label="Pending" value={totals.pending} tone="amber" />
         <StatCard label="Cancelled" value={totals.cancelled} tone="red" />
