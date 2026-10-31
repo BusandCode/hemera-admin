@@ -13,11 +13,13 @@ import { confirmDialog } from '@/lib/confirm';
 import { formatDate } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { PartnerDocuments, usePartnerVerification } from '@/components/admin/partner-documents';
 
 export default function VendorApplicationDetailPage() {
   const params = useParams<{ id: string }>();
   const { data, isLoading, error } = useVendorApplication(params?.id);
   const actions = useVendorApplicationActions(params?.id ?? '');
+  const { data: kyc } = usePartnerVerification(params?.id ?? '');
 
   const [showReject, setShowReject] = useState(false);
   const [reason, setReason] = useState('');
@@ -32,21 +34,42 @@ export default function VendorApplicationDetailPage() {
     );
 
   const a = data.application;
-  const isReview = a.status === 'review';
+  const canApprove = a.status === 'review' || a.status === 'rejected';
+  const canReject = a.status === 'review' || a.status === 'approved';
+  const deletedPartner = !!(a as { deleted_at?: string | null }).deleted_at;
 
   async function handleApprove() {
-    const ok = await confirmDialog({
-      title: `Approve "${a.store_name}"?`,
-      description:
-        a.type === 'echop'
-          ? 'They can sign in to Hemera Business, set up their store and start taking E-Chop orders. They will get an email and an in-app notification.'
-          : 'They can sign in to Hemera Business and start taking E-Wash orders. They will get an email and an in-app notification.',
-      confirmLabel: 'Approve',
-    });
-    if (!ok) return;
+    const verified = kyc?.status === 'approved';
+    let skipDocuments = false;
+    if (verified) {
+      const ok = await confirmDialog({
+        title: `Approve "${a.store_name}"?`,
+        description:
+          a.type === 'echop'
+            ? 'They can sign in to Hemera Business, set up their store and start taking E-Chop orders. They will get an email and an in-app notification.'
+            : 'They can sign in to Hemera Business and start taking E-Wash orders. They will get an email and an in-app notification.',
+        confirmLabel: 'Approve',
+      });
+      if (!ok) return;
+    } else {
+      const req = kyc?.documents.filter((d) => d.required) ?? [];
+      const done = req.filter((d) => d.status === 'verified').length;
+      const ok = await confirmDialog({
+        title: 'Approve without verified documents?',
+        description:
+          (kyc?.status === 'not_submitted' || !kyc
+            ? 'This partner has not uploaded their documents.'
+            : `Only ${done} of ${req.length} documents are verified.`) +
+          '\n\nWarning: you are approving a business Hemera has not verified. They will be able to receive orders straight away. This is saved in the audit log.',
+        confirmLabel: 'Approve without documents',
+        destructive: true,
+      });
+      if (!ok) return;
+      skipDocuments = true;
+    }
     setActionError('');
     try {
-      const result = await actions.approve.mutateAsync();
+      const result = await actions.approve.mutateAsync({ skipDocuments });
       toast.success(`${a.store_name} approved. Now under ${a.type === 'echop' ? 'E-Chop' : 'E-Wash'}.`);
       void result;
     } catch (err) {
@@ -63,8 +86,11 @@ export default function VendorApplicationDetailPage() {
       return;
     }
     const ok = await confirmDialog({
-      title: 'Reject this application?',
-      description: 'The applicant gets an in-app notification. Your reason is saved on their account.',
+      title: a.status === 'approved' ? 'Reject this approved partner?' : 'Reject this application?',
+      description:
+        a.status === 'approved'
+          ? 'They stop receiving orders straight away and customers no longer see them. They get an in-app notification with your reason. You can approve them again later.'
+          : 'The applicant gets an in-app notification. Your reason is saved on their account.',
       confirmLabel: 'Reject',
       destructive: true,
     });
@@ -142,16 +168,25 @@ export default function VendorApplicationDetailPage() {
           </div>
         )}
 
-        {isReview && (
-          <div className="mt-6 flex flex-wrap gap-3 border-t border-neutral-100 pt-5">
+        <PartnerDocuments vendorId={params?.id ?? ''} />
+
+        {(canApprove || canReject) && !deletedPartner && (
+          <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-neutral-100 pt-5">
+            {canApprove && (
             <Button
               onClick={handleApprove}
               disabled={actions.approve.isPending || actions.reject.isPending}
               className="bg-emerald-600 text-white hover:bg-emerald-700"
             >
               <CheckCircle2 className="mr-2 h-4 w-4" />
-              {actions.approve.isPending ? 'Approving…' : 'Approve'}
+              {actions.approve.isPending
+                ? 'Approving…'
+                : kyc && kyc.status !== 'approved'
+                  ? 'Approve without documents'
+                  : a.status === 'rejected' ? 'Approve again' : 'Approve'}
             </Button>
+            )}
+            {canReject && (
             <Button
               onClick={() => {
                 setShowReject(true);
@@ -162,21 +197,24 @@ export default function VendorApplicationDetailPage() {
               className="border-red-200 text-red-700 hover:bg-red-50"
             >
               <XCircle className="mr-2 h-4 w-4" />
-              Reject
+              {a.status === 'approved' ? 'Reject partner' : 'Reject'}
             </Button>
+            )}
+            {canApprove && kyc && kyc.status !== 'approved' && (
+              <p className="text-xs text-amber-700">
+                Documents not verified yet. Verify each document above, or approve without documents.
+              </p>
+            )}
           </div>
         )}
-
-        {!isReview && (
-          <p className="mt-5 text-xs text-neutral-500">
-            This application is <strong>{a.status}</strong> and cannot be changed.
-          </p>
+        {deletedPartner && (
+          <p className="mt-5 text-xs text-neutral-500">This partner was deleted. Restore them from the partner page first.</p>
         )}
       </div>
 
       {showReject && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-5">
-          <h2 className="text-sm font-semibold text-red-900">Reject this application</h2>
+          <h2 className="text-sm font-semibold text-red-900">{a.status === 'approved' ? 'Reject this partner' : 'Reject this application'}</h2>
           <Textarea
             className="mt-3 bg-white"
             rows={3}

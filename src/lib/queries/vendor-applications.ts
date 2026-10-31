@@ -80,8 +80,11 @@ export function useVendorApplicationActions(id: string) {
   const refresh = () => qc.invalidateQueries();
 
   const approve = useMutation({
-    mutationFn: () =>
-      api<{ ok: true; partner_id: string }>(`${BASE}/${id}/approve`, { method: 'POST' }),
+    mutationFn: (opts?: { skipDocuments?: boolean }) =>
+      api<{ ok: true; partner_id: string }>(`${BASE}/${id}/approve`, {
+        method: 'POST',
+        body: JSON.stringify({ skip_documents: !!opts?.skipDocuments }),
+      }),
     onSuccess: refresh,
   });
 

@@ -7,7 +7,7 @@
 //           rejected → shows in Partner requests under "Rejected"
 
 export const VENDOR_COLUMNS =
-  'id, user_id, business_name, category, business_phone, business_email, address, state, lga, logo_url, accepting_orders, status, rejection_reason, approved_at, created_at, updated_at';
+  'id, user_id, business_name, category, business_phone, business_email, address, state, lga, logo_url, accepting_orders, status, rejection_reason, approved_at, created_at, updated_at, deleted_at';
 
 export type VendorCategory = 'echop' | 'ewash';
 export type VendorStatus = 'pending' | 'active' | 'suspended' | 'rejected';
@@ -90,6 +90,7 @@ export function toApplication(v: VendorRow, auth: { name: string | null; email: 
     reviewed_at: v.approved_at,
     approved_partner_id: v.status === 'active' || v.status === 'suspended' ? v.id : null,
     rejection_reason: v.rejection_reason,
+    deleted_at: (v as { deleted_at?: string | null }).deleted_at ?? null,
     created_at: v.created_at,
   };
 }

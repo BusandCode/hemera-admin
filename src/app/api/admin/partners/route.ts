@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
 
     const neededScope = `${type}.partners.view`;
     if (!can(admin, neededScope)) {
-      return NextResponse.json({ error: `You don't have permission for this (${neededScope}).` }, { status: 403 });
+      return NextResponse.json({ error: `You don't have access to this.` }, { status: 403 });
     }
 
     const search = (searchParams.get('search') ?? '').trim();
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
 
     const db = adminClient();
 
-    let query = db.from('vendors').select(`${VENDOR_COLUMNS}, deleted_at`).eq('category', type);
+    let query = db.from('vendors').select(VENDOR_COLUMNS).eq('category', type);
     if (status === 'deleted') query = query.not('deleted_at', 'is', null);
     else {
       query = query.is('deleted_at', null);

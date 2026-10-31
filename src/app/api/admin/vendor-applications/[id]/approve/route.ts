@@ -4,9 +4,10 @@ import { can, domainOf } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
 import { canReview, partnerLabel } from '@/lib/admin/vendors';
 
-// Approve = vendors.status 'pending' → 'active'.
-// Database triggers on `vendors` then send the in-app notification and the
-// approval email (vendor-lifecycle-email). Nothing else to do here.
+// Approve = vendors.status 'pending' or 'rejected' → 'active'.
+// The partner's documents must all be verified first, unless { skip_documents: true }
+// ("Approve without documents", the admin saw a warning). Database triggers on `vendors` then send the
+// in-app notification and the approval email (vendor-lifecycle-email).
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -20,7 +21,7 @@ export async function POST(
 
     const { data: v, error: fetchError } = await db
       .from('vendors')
-      .select('id, business_name, category, status')
+      .select('*')
       .eq('id', id)
       .maybeSingle();
 
@@ -30,36 +31,63 @@ export async function POST(
     if (!can(admin, `${domainOf(v.category)}.partners.approve`)) {
       return NextResponse.json({ error: 'Missing scope: vendors' }, { status: 403 });
     }
-    if (v.status !== 'pending') {
+    if (v.status !== 'pending' && v.status !== 'rejected') {
       return NextResponse.json(
-        { error: `This application is already ${v.status}.` },
+        { error: v.status === 'active' ? 'This partner is already approved.' : `This partner is ${v.status}. Use Reactivate on the partner page.` },
+        { status: 409 },
+      );
+    }
+    if ((v as any).deleted_at) {
+      return NextResponse.json({ error: 'This partner was deleted. Restore them first.' }, { status: 409 });
+    }
+
+    const body = (await request.json().catch(() => ({}))) as { skip_documents?: boolean };
+    const verified = (v as any).verification_status === 'approved';
+    const skip = !verified && body?.skip_documents === true;
+    if (!verified && !skip) {
+      return NextResponse.json(
+        { error: "This partner's documents are not all verified yet.", code: 'not_verified' },
         { status: 409 },
       );
     }
 
+    const update: Record<string, any> = {
+      status: 'active',
+      approved_at: new Date().toISOString(),
+      rejection_reason: null,
+    };
+    if (skip) {
+      update.verification_waived = true;
+      update.verification_status = 'approved';
+      update.verification_note = null;
+    }
+
     const { data: updated, error } = await db
       .from('vendors')
-      .update({
-        status: 'active',
-        approved_at: new Date().toISOString(),
-        rejection_reason: null,
-      })
+      .update(update)
       .eq('id', id)
-      .eq('status', 'pending') // no double approval if two admins click at once
+      .eq('status', v.status) // no double approval if two admins click at once
       .select('id')
       .maybeSingle();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) {
+      return NextResponse.json(
+        { error: /verification_waived/.test(error.message)
+            ? 'Run the latest database update (hemera_document_review.sql) first.'
+            : error.message.replace(/^[a-z_]+:\s*/, '') },
+        { status: /not_verified/.test(error.message) ? 409 : 500 },
+      );
+    }
     if (!updated) {
       return NextResponse.json({ error: 'This application was already reviewed.' }, { status: 409 });
     }
 
     await writeAudit({
       admin,
-      action: 'partner.approve',
+      action: skip ? 'partner.approve_without_documents' : v.status === 'rejected' ? 'partner.approve_after_reject' : 'partner.approve',
       targetType: 'vendor',
       targetId: id,
-      meta: { business_name: v.business_name, category: v.category, kind: partnerLabel(v.category) },
+      meta: { business_name: v.business_name, category: v.category, kind: partnerLabel(v.category), from: v.status, without_documents: skip || undefined },
       request,
     });
 

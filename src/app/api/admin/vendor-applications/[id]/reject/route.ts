@@ -4,7 +4,8 @@ import { can, domainOf } from '@/lib/admin/permissions';
 import { writeAudit } from '@/lib/admin/audit';
 import { canReview, partnerLabel } from '@/lib/admin/vendors';
 
-// Reject = vendors.status 'pending' → 'rejected' with a reason.
+// Reject = vendors.status 'pending', 'active' or 'suspended' → 'rejected' with a reason.
+// Rejecting an approved partner stops their orders (customers no longer see them).
 // The `vendors` trigger adds the "Application not approved" notification.
 export async function POST(
   request: NextRequest,
@@ -38,18 +39,15 @@ export async function POST(
     if (!can(admin, `${domainOf(v.category)}.partners.approve`)) {
       return NextResponse.json({ error: 'Missing scope: vendors' }, { status: 403 });
     }
-    if (v.status !== 'pending') {
-      return NextResponse.json(
-        { error: `This application is already ${v.status}.` },
-        { status: 409 },
-      );
+    if (v.status === 'rejected') {
+      return NextResponse.json({ error: 'This partner is already rejected.' }, { status: 409 });
     }
 
     const { data: updated, error } = await db
       .from('vendors')
-      .update({ status: 'rejected', rejection_reason: reason })
+      .update({ status: 'rejected', rejection_reason: reason, accepting_orders: false })
       .eq('id', id)
-      .eq('status', 'pending')
+      .eq('status', v.status)
       .select('id')
       .maybeSingle();
 
@@ -60,10 +58,10 @@ export async function POST(
 
     await writeAudit({
       admin,
-      action: 'partner.reject',
+      action: v.status === 'pending' ? 'partner.reject' : 'partner.reject_after_approval',
       targetType: 'vendor',
       targetId: id,
-      meta: { business_name: v.business_name, category: v.category, kind: partnerLabel(v.category), reason },
+      meta: { business_name: v.business_name, category: v.category, kind: partnerLabel(v.category), reason, from: v.status },
       request,
     });
 
