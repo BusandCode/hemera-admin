@@ -153,6 +153,20 @@ function OrderCard({ order: o }: { order: ShopOrder }) {
                 <span className="block text-xs text-neutral-500">{[o.customer?.email, o.customer?.phone].filter(Boolean).join(' · ') || '—'}</span>
                 <Link href={`/admin/users/${o.user_id}`} className="text-xs text-[#E23A2E] hover:underline">Open profile</Link>
               </Info>
+              <Info label="Tracking">
+                <ol className="mt-1 space-y-1.5">
+                  {(o.status === 'cancelled'
+                    ? [['Placed & paid', o.created_at], ['Cancelled', o.cancelled_at]]
+                    : [['Placed & paid', o.created_at], ['Preparing', o.processing_at], ['On the way', o.shipped_at], ['Delivered', o.delivered_at]]
+                  ).map(([label, at]) => (
+                    <li key={label as string} className="flex items-center gap-2 text-xs">
+                      <span className={`h-2.5 w-2.5 rounded-full ${at ? (label === 'Cancelled' ? 'bg-red-500' : 'bg-[#255DDE]') : 'border border-neutral-300'}`} />
+                      <span className={at ? 'font-medium text-neutral-900' : 'text-neutral-400'}>{label}</span>
+                      <span className="ml-auto text-neutral-500">{at ? formatDateTime(at as string) : '—'}</span>
+                    </li>
+                  ))}
+                </ol>
+              </Info>
               <Info label="Delivery address">{o.address}</Info>
               {o.notes && <Info label="Customer note">{o.notes}</Info>}
               {o.status === 'cancelled' && (

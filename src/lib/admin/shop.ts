@@ -34,6 +34,8 @@ export type ShopOrder = {
   refunded_kobo: number;
   created_at: string;
   updated_at: string;
+  processing_at?: string | null;
+  shipped_at?: string | null;
   delivered_at: string | null;
   cancelled_at: string | null;
   customer?: { name: string | null; email: string | null; phone: string | null };
