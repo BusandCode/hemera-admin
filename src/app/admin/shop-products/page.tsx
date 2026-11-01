@@ -238,7 +238,7 @@ function ProductForm({ product, onClose }: { product: ShopProduct | null; onClos
             )}
           </div>
           <Field label="Name">
-            <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} placeholder="e.g. Steam iron" />
+            <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} placeholder="Product name" />
           </Field>
           <Field label="Description">
             <textarea rows={3} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} className={INPUT} placeholder="What it is, size, colour…" />
@@ -248,7 +248,7 @@ function ProductForm({ product, onClose }: { product: ShopProduct | null; onClos
               <input required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ''))} className={INPUT} placeholder="15000" />
             </Field>
             <Field label="Category (optional)">
-              <input value={category} onChange={(e) => setCategory(e.target.value)} className={INPUT} placeholder="e.g. Laundry" />
+              <input value={category} onChange={(e) => setCategory(e.target.value)} className={INPUT} placeholder="e.g. Kitchen, Beauty" />
             </Field>
           </div>
           <label className="flex items-center gap-2">

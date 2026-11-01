@@ -143,8 +143,9 @@ function OrderCard({ order: o }: { order: ShopOrder }) {
                 ))}
               </ul>
               <div className="mt-3 flex justify-between border-t border-neutral-100 pt-2 font-semibold">
-                <span>Total (paid from wallet)</span><span>{formatNaira(o.total_kobo)}</span>
+                <span>Total (paid by transfer)</span><span>{formatNaira(o.total_kobo)}</span>
               </div>
+              {o.payment_ref && <p className="mt-1 font-mono text-[11px] text-neutral-500">Payment ref {o.payment_ref}</p>}
             </div>
             <div className="space-y-3">
               <Info label="Customer">
