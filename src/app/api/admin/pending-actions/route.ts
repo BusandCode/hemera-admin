@@ -109,6 +109,33 @@ export async function GET() {
       });
     }
 
+    // Our Products: paid orders waiting to be handled
+    if (can('shop.orders.manage')) {
+      await safe(async () => {
+        const { data, count, error } = await db
+          .from('shop_orders')
+          .select('id, ref, total_kobo', { count: 'exact' })
+          .eq('status', 'paid')
+          .order('created_at', { ascending: false })
+          .limit(1);
+        if (error) return;
+        const n = count ?? 0;
+        const first = (data ?? [])[0] as any;
+        if (n > 0 && first) {
+          items.push({
+            key: 'shop_orders',
+            count: n,
+            title: n === 1 ? 'New Our Products order' : `${n} new Our Products orders`,
+            message: n === 1
+              ? `Order #${first.ref} (₦${Math.round(Number(first.total_kobo) / 100).toLocaleString()}) is paid and waiting to be prepared.`
+              : `${n} paid orders are waiting to be prepared. Latest: #${first.ref}.`,
+            href: '/admin/shop-orders',
+            cta: 'Open orders',
+          });
+        }
+      });
+    }
+
     // 3) Product requests
     if (can('echop.product_requests.approve')) {
       await safe(async () => {

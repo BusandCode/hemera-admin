@@ -9,7 +9,8 @@ export type AdminRole =
   | 'eplan_admin'
   | 'finance_admin'
   | 'support_admin'
-  | 'vendor_manager';
+  | 'vendor_manager'
+  | 'store_admin';
 
 export type CurrentAdmin = {
   id: string;

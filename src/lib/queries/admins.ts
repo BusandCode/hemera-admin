@@ -9,7 +9,8 @@ export type AdminRole =
   | 'eplan_admin'
   | 'finance_admin'
   | 'support_admin'
-  | 'vendor_manager';
+  | 'vendor_manager'
+  | 'store_admin';
 
 export type AdminRow = {
   id: string;
@@ -61,6 +62,7 @@ export const ROLE_OPTIONS: { value: AdminRole; label: string }[] = [
   { value: 'finance_admin', label: 'Finance Admin' },
   { value: 'support_admin', label: 'Support Admin' },
   { value: 'vendor_manager', label: 'Vendor Manager' },
+  { value: 'store_admin', label: 'Our Products Admin' },
 ];
 
 export const SCOPE_OPTIONS = [

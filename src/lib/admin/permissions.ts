@@ -71,9 +71,15 @@ export const MODULES: Module[] = [
     actions: [A('view', 'View'), A('reply', 'Reply')] },
   { key: 'support.notifications', label: 'Notifications', description: 'Send notifications to customers',
     actions: [A('view', 'View'), A('send', 'Create / send')] },
+
+  // ---------------------------------------------------------------- Our Products (Hemera's own shop)
+  { key: 'shop.products', label: 'Our Products', description: 'Products Hemera sells in the customer app',
+    actions: [A('view', 'View'), A('create', 'Add'), A('edit', 'Edit / hide'), A('delete', 'Delete')] },
+  { key: 'shop.orders', label: 'Our Products orders', description: 'Orders from Our Products (separate from other orders)',
+    actions: [A('view', 'View'), A('manage', 'Change status / cancel & refund')] },
 ];
 
-export type RoleKey = 'food_admin' | 'laundry_admin' | 'eplan_admin' | 'finance_admin' | 'support_admin' | 'vendor_manager';
+export type RoleKey = 'food_admin' | 'laundry_admin' | 'eplan_admin' | 'finance_admin' | 'support_admin' | 'vendor_manager' | 'store_admin';
 
 /** Which modules each role offers. */
 export const ROLES: { key: RoleKey; label: string; description: string; modules: string[] }[] = [
@@ -89,6 +95,8 @@ export const ROLES: { key: RoleKey; label: string; description: string; modules:
     modules: ['support.customers', 'support.chat', 'support.notifications'] },
   { key: 'vendor_manager', label: 'Vendor Manager', description: 'Partner sign-ups and stores (E-Chop and E-Wash)',
     modules: ['echop.partners', 'echop.stores', 'ewash.partners'] },
+  { key: 'store_admin', label: 'Our Products Admin', description: 'Hemera’s own products and their orders',
+    modules: ['shop.products', 'shop.orders'] },
 ];
 
 export const ALL_PERMISSIONS: string[] = MODULES.flatMap((m) => m.actions.map((a) => `${m.key}.${a.action}`));
