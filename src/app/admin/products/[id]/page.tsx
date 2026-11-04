@@ -31,7 +31,7 @@ export default function ProductDetailPage() {
         className="inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-neutral-900"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to products
+        Back to food
       </Link>
 
       <div className="flex items-start justify-between gap-4">
@@ -41,7 +41,7 @@ export default function ProductDetailPage() {
             {product.store_name ?? '—'} · {product.category ?? 'No category'}
           </p>
         </div>
-        {!editing && <Button onClick={() => setEditing(true)}>Edit product</Button>}
+        {!editing && <Button onClick={() => setEditing(true)}>Edit food</Button>}
       </div>
 
       {editing ? (

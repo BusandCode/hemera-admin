@@ -180,12 +180,12 @@ export async function GET() {
           items.push({
             key: 'product_requests',
             count: n,
-            title: n === 1 ? 'New product request' : `${n} product requests`,
+            title: n === 1 ? 'New food request' : `${n} food requests`,
             message: n === 1
               ? `“${first.name}”${from} is waiting for your review before customers can see it.`
-              : `${plural(n, 'product')} are waiting for review. Latest: “${first.name}”${from}.`,
+              : `${plural(n, 'food item')} are waiting for review. Latest: “${first.name}”${from}.`,
             href: '/admin/product-reviews',
-            cta: 'Review products',
+            cta: 'Review food',
           });
         }
       });

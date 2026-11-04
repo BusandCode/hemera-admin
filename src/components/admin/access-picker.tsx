@@ -6,7 +6,7 @@ import { Check } from 'lucide-react';
 
 export const ACCESS_ROLES: { key: string; label: string; sections: string[] }[] = [
   { key: 'admin', label: 'Operations', sections: ['Orders', 'Dispatch', 'Users', 'Suspended Accounts'] },
-  { key: 'food', label: 'E-Chop', sections: ['E-Chop partners & stores', 'Products', 'Product Requests', 'Partner Requests (E-Chop)'] },
+  { key: 'food', label: 'E-Chop', sections: ['E-Chop partners & stores', 'Food', 'Food Requests', 'Partner Requests (E-Chop)'] },
   { key: 'ewash', label: 'E-Wash', sections: ['E-Wash partners', 'E-Wash Subscribers', 'Partner Requests (E-Wash)'] },
   { key: 'eplan', label: 'E-Plan', sections: ['E-Plan Orders', 'E-Plan meals'] },
   { key: 'finance', label: 'Finance', sections: ['Payments', 'Customer Withdrawals', 'Partner Withdrawals', 'Hemera Earnings', 'Partner payouts'] },

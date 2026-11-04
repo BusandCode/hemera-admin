@@ -221,7 +221,7 @@ export async function getFullRecord(db: any, userId: string): Promise<RecordSect
         .order('created_at', { ascending: false });
       sections.push({
         key: 'products',
-        title: 'Products',
+        title: 'Food',
         group: 'partner',
         rows: ((products ?? []) as Record<string, unknown>[]).map((r) => readable(stripSecrets(r))),
       });

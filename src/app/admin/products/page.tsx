@@ -38,14 +38,14 @@ export default function ProductsPage() {
   async function onDelete(id: string, name: string) {
     const ok = await confirmDialog({
       title: `Delete "${name}"?`,
-      description: 'This product will be permanently removed. This cannot be undone.',
-      confirmLabel: 'Delete product',
+      description: 'This food item will be permanently removed. This cannot be undone.',
+      confirmLabel: 'Delete food item',
       destructive: true,
     });
     if (!ok) return;
     try {
       await del.mutateAsync(id);
-      toast.success('Product deleted');
+      toast.success('Food item deleted');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Delete failed.');
     }
@@ -55,16 +55,16 @@ export default function ProductsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900">Products</h1>
+          <h1 className="text-2xl font-semibold text-neutral-900">Food</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            {total} {total === 1 ? 'product' : 'products'} · {totals.available} in stock ·{' '}
+            {total} food {total === 1 ? 'item' : 'items'} (approved) · {totals.available} in stock ·{' '}
             {totals.unavailable} out of stock
           </p>
         </div>
         <Link href="/admin/products/new">
           <Button className="bg-[#E23A2E] text-white hover:bg-[#C92E23]">
             <Plus className="mr-2 h-4 w-4" />
-            Add product
+            Add food
           </Button>
         </Link>
       </div>
@@ -124,7 +124,7 @@ export default function ProductsPage() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50 text-left text-xs font-medium uppercase tracking-wider text-neutral-500">
-              <th className="px-4 py-3">Product</th>
+              <th className="px-4 py-3">Food</th>
               <th className="px-4 py-3">Store</th>
               <th className="px-4 py-3">Category</th>
               <th className="px-4 py-3 text-right">Price</th>
@@ -150,7 +150,7 @@ export default function ProductsPage() {
             {!isLoading && !error && rows.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-12 text-center text-neutral-500">
-                  No products match your filters.
+                  No food matches your filters.
                 </td>
               </tr>
             )}

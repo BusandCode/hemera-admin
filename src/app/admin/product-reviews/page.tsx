@@ -80,7 +80,7 @@ export default function ProductReviewsPage() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error((body as any)?.error ?? `Request failed (${res.status})`);
-      toast.success(action === 'approve' ? 'Product approved' : 'Product rejected');
+      toast.success(action === 'approve' ? 'Approved — it is now in Food' : 'Rejected');
       setRejecting(null);
       setReason('');
       await qc.invalidateQueries({ queryKey: ['product-reviews'] });
@@ -97,9 +97,9 @@ export default function ProductReviewsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900">Product Requests</h1>
+          <h1 className="text-2xl font-semibold text-neutral-900">Food Requests</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            Products partners added or changed. Customers only see a product after you approve it.
+            Food partners added or changed. Customers only see it after you approve it. Approved food moves to Food.
           </p>
         </div>
         <button
@@ -134,7 +134,7 @@ export default function ProductReviewsPage() {
       {isLoading && <p className="text-sm text-neutral-500">Loading…</p>}
       {!isLoading && !error && rows.length === 0 && (
         <div className="rounded-xl border border-neutral-200 bg-white px-4 py-12 text-center text-sm text-neutral-500">
-          {tab === 'pending' ? 'Nothing waiting. New products from partners show up here.' : 'Nothing here yet.'}
+          {tab === 'pending' ? 'Nothing waiting. New food from partners shows up here.' : 'Nothing here yet.'}
         </div>
       )}
 
@@ -203,7 +203,7 @@ export default function ProductReviewsPage() {
                         onClick={() => decide(r, 'reject')}
                         className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
                       >
-                        Reject product
+                        Reject
                       </button>
                     </div>
                   </div>

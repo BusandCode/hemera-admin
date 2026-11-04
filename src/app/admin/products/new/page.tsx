@@ -12,11 +12,11 @@ export default function NewProductPage() {
         className="inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-neutral-900"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to products
+        Back to food
       </Link>
 
       <div>
-        <h1 className="text-2xl font-semibold text-neutral-900">Add product</h1>
+        <h1 className="text-2xl font-semibold text-neutral-900">Add food</h1>
         <p className="mt-1 text-sm text-neutral-500">
           Add a menu item to an E-Chop store. It appears in the partner app and, once the store is
           approved and the item is in stock, in the customer app.

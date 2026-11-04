@@ -17,7 +17,8 @@ export async function GET(request: NextRequest) {
 
     const db = adminClient();
 
-    let query = db.from('products').select(PRODUCT_COLUMNS, { count: 'exact' });
+    // Approved food only. New / changed items from partners wait in Food Requests until approved.
+    let query = db.from('products').select(PRODUCT_COLUMNS, { count: 'exact' }).eq('review_status', 'approved');
     if (availability === 'available') query = query.eq('in_stock', true);
     if (availability === 'unavailable') query = query.eq('in_stock', false);
     if (category) query = query.eq('category', category);
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
       storeIds.length
         ? db.from('stores').select('id, name').in('id', storeIds)
         : Promise.resolve({ data: [] as { id: string; name: string }[] }),
-      db.from('products').select('in_stock'),
+      db.from('products').select('in_stock').eq('review_status', 'approved'),
     ]);
     const storeName = new Map(((stores ?? []) as any[]).map((s) => [s.id, s.name as string]));
 
