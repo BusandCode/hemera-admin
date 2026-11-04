@@ -67,6 +67,8 @@ export const MODULES: Module[] = [
   // ---------------------------------------------------------------- Support
   { key: 'support.customers', label: 'Customer management', description: 'Customer accounts (not partners or admins)',
     actions: [A('view', 'View'), A('edit', 'Suspend / restore')] },
+  { key: 'echop.videos', label: 'Thrud videos', description: 'Meal videos from restaurants (approve before customers see them)',
+    actions: [A('view', 'View'), A('approve', 'Approve / reject'), A('delete', 'Delete')] },
   { key: 'support.chat', label: 'Support chat', description: 'Live Chat with customers and partners',
     actions: [A('view', 'View'), A('reply', 'Reply')] },
   { key: 'support.notifications', label: 'Notifications', description: 'Send notifications to customers',
@@ -84,7 +86,7 @@ export type RoleKey = 'food_admin' | 'laundry_admin' | 'eplan_admin' | 'finance_
 /** Which modules each role offers. */
 export const ROLES: { key: RoleKey; label: string; description: string; modules: string[] }[] = [
   { key: 'food_admin', label: 'Food Domain Admin', description: 'E-Chop restaurants, orders, products',
-    modules: ['echop.partners', 'echop.stores', 'echop.orders', 'echop.dispatch', 'echop.products', 'echop.product_requests', 'echop.promotions'] },
+    modules: ['echop.partners', 'echop.stores', 'echop.orders', 'echop.dispatch', 'echop.products', 'echop.product_requests', 'echop.videos', 'echop.promotions'] },
   { key: 'laundry_admin', label: 'Laundry Domain Admin', description: 'E-Wash laundries, pickups, subscriptions',
     modules: ['ewash.partners', 'ewash.orders', 'ewash.dispatch', 'ewash.subscriptions'] },
   { key: 'eplan_admin', label: 'E-Plan Domain Admin', description: 'E-Plan plans and meals',

@@ -109,6 +109,32 @@ export async function GET() {
       });
     }
 
+    // Thrud: meal videos waiting for review
+    if (can('echop.videos.approve')) {
+      await safe(async () => {
+        const { data, count, error } = await db
+          .from('product_videos')
+          .select('id, store_id', { count: 'exact' })
+          .eq('status', 'pending')
+          .order('created_at', { ascending: true })
+          .limit(1);
+        if (error) return;
+        const n = count ?? 0;
+        if (n > 0 && (data ?? []).length) {
+          items.push({
+            key: 'thrud_videos',
+            count: n,
+            title: n === 1 ? 'New Thrud video to review' : `${n} Thrud videos to review`,
+            message: n === 1
+              ? 'A restaurant uploaded a meal video. Customers will see it once you approve it.'
+              : `${n} meal videos from restaurants are waiting for your approval.`,
+            href: '/admin/thrud-videos',
+            cta: 'Review videos',
+          });
+        }
+      });
+    }
+
     // Our Products: paid orders waiting to be handled
     if (can('shop.orders.manage')) {
       await safe(async () => {
