@@ -2,7 +2,7 @@
 
 // Thrud videos — admin hooks.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AdminVideo, VideoStatus } from '@/lib/admin/videos';
+import type { AdminVideo, ThrudStats, VideoSort, VideoStatus } from '@/lib/admin/videos';
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store', ...init });
@@ -11,12 +11,20 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export function useVideos({ status, search }: { status: 'all' | VideoStatus; search: string }) {
+export function useVideos({ status, search, sort = 'newest' }: { status: 'all' | VideoStatus; search: string; sort?: VideoSort }) {
   return useQuery({
-    queryKey: ['thrud-videos', status, search],
+    queryKey: ['thrud-videos', status, search, sort],
     queryFn: () => api<{ rows: AdminVideo[]; counts: Record<string, number> }>(
-      `/api/admin/videos?status=${status}&search=${encodeURIComponent(search)}`),
+      `/api/admin/videos?status=${status}&search=${encodeURIComponent(search)}&sort=${sort}`),
     refetchInterval: 30_000,
+  });
+}
+
+export function useThrudStats() {
+  return useQuery({
+    queryKey: ['thrud-videos', 'stats'],
+    queryFn: () => api<ThrudStats>('/api/admin/videos/stats'),
+    refetchInterval: 60_000,
   });
 }
 

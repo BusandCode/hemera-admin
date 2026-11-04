@@ -527,6 +527,7 @@ export default function PartnerDetailPage() {
               </div>
               <div className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 <Field label="Store name">{store.name ?? '—'}</Field>
+                <Field label="Followers">{(store.followers ?? 0).toLocaleString()} customer{store.followers === 1 ? '' : 's'} (favourites)</Field>
                 <Field label="Hours">{store.hours ?? '—'}</Field>
                 <Field label="Address">{store.address ?? '—'}</Field>
                 <Field label="Cuisine">{(store.cuisines ?? []).join(' · ') || '—'}</Field>

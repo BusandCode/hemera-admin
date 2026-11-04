@@ -85,6 +85,13 @@ export async function GET(
       products = p ?? [];
     }
 
+    // Customers who added this restaurant to their favourites (Thrud "Following").
+    let followers = 0;
+    if (store) {
+      const { count } = await db.from('store_favorites').select('store_id', { count: 'exact', head: true }).eq('store_id', store.id);
+      followers = count ?? 0;
+    }
+
     // Home stats, bucketed the way the partner app does it.
     const stats = { total: orders.length, new: 0, active: 0, delivered: 0, cancelled: 0 };
     for (const o of orders) {
@@ -163,6 +170,7 @@ export async function GET(
             rejection_reason: store.rejection_reason ?? null,
             submitted_at: store.submitted_at ?? null,
             reviewed_at: store.reviewed_at ?? null,
+            followers,
           }
         : null,
       products: products.map((p) => ({

@@ -88,6 +88,8 @@ export type PartnerDetail = {
     cover_url: string | null;
     cuisines: string[] | null;
     price_level: string | null;
+    /** Customers who added the restaurant to favourites. */
+    followers?: number;
     rejection_reason: string | null;
     submitted_at: string | null;
     reviewed_at: string | null;

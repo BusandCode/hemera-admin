@@ -27,6 +27,15 @@ export const VIDEO_STATUS_LABEL: Record<VideoStatus, string> = {
 
 export const VIDEO_BUCKET = 'product-videos';
 
+export type VideoSort = 'newest' | 'likes' | 'comments';
+
+export type TopVideo = { id: string; store_name: string | null; product_name: string | null; like_count: number; comment_count: number; created_at: string };
+export type TopRestaurant = { store_id: string; store_name: string | null; videos: number; likes: number; comments: number; followers: number };
+export type ThrudStats = {
+  live_videos: number; pending_videos: number; total_likes: number; total_comments: number;
+  most_liked: TopVideo[]; most_commented: TopVideo[]; top_restaurants: TopRestaurant[];
+};
+
 /** Friendly message when the Thrud SQL hasn't been run yet. */
 export function needsVideoUpdate(message: string | undefined | null): string {
   const m = String(message ?? '');

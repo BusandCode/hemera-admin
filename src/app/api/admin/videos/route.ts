@@ -10,6 +10,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status') ?? 'pending';
     const search = (searchParams.get('search') ?? '').trim().toLowerCase();
+    const sort = searchParams.get('sort') ?? 'newest';
 
     const db = adminClient();
     const { data, error } = await db
@@ -54,8 +55,10 @@ export async function GET(request: NextRequest) {
       .filter((v) => !search || [v.store?.name, v.partner?.business_name, v.product?.name, v.caption]
         .some((x) => String(x ?? '').toLowerCase().includes(search)));
 
-    // Oldest first while reviewing, so nothing waits too long.
-    if (status === 'pending') rows.reverse();
+    // Most liked / most commented on request; otherwise oldest first while reviewing, so nothing waits too long.
+    if (sort === 'likes') rows.sort((a, b) => b.like_count - a.like_count || b.created_at.localeCompare(a.created_at));
+    else if (sort === 'comments') rows.sort((a, b) => b.comment_count - a.comment_count || b.created_at.localeCompare(a.created_at));
+    else if (status === 'pending') rows.reverse();
     return NextResponse.json({ rows, counts });
   } catch (err) {
     if (err instanceof Response) return err;
