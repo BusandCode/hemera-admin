@@ -96,6 +96,22 @@ export default function OrderDetailPage() {
               {order.user_email ?? '—'}
             </span>
           </Field>
+          {(order.order_type === 'ewash' || order.order_type === 'echop') && (
+            <Field label={order.order_type === 'ewash' ? 'Laundry partner' : 'Restaurant'}>
+              {(order as any).partner ? (
+                <>
+                  <Link href={`/admin/partners/${(order as any).partner.kind}/${(order as any).partner.id}`} className="font-medium text-[#E23A2E] hover:underline">
+                    {(order as any).partner.name}
+                  </Link>
+                  <span className="block text-xs text-neutral-500">
+                    {[(order as any).partner.phone, (order as any).partner.accepted_at ? `Accepted ${formatDateTime((order as any).partner.accepted_at)}` : null].filter(Boolean).join(' · ') || '—'}
+                  </span>
+                </>
+              ) : (
+                <span className="text-neutral-500">{order.order_type === 'ewash' ? 'Not accepted by a laundry yet' : '—'}</span>
+              )}
+            </Field>
+          )}
           {order.slot && <Field label="Time slot">{order.slot}</Field>}
           {order.address && <Field label="Address">{order.address}</Field>}
           {order.payment_method && (

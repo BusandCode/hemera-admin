@@ -17,6 +17,7 @@ type OrderDbRow = {
   metadata: Record<string, unknown> | null;
   created_at: string;
   status_updated_at: string | null;
+  vendor_id?: string | null;
 };
 
 export async function GET(request: NextRequest) {
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
     let query = db
       .from('orders')
       .select(
-        'id, user_id, order_type, status, total_kobo, metadata, created_at, status_updated_at',
+        'id, user_id, order_type, status, total_kobo, metadata, created_at, status_updated_at, vendor_id',
         { count: 'exact' },
       );
 
@@ -88,6 +89,13 @@ export async function GET(request: NextRequest) {
       db.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     ]);
 
+    // Partner names (the laundry that accepted / the restaurant).
+    const vendorIds = Array.from(new Set(rows.map((o) => o.vendor_id).filter(Boolean))) as string[];
+    const { data: vendorRows } = vendorIds.length
+      ? await db.from('vendors').select('id, business_name').in('id', vendorIds)
+      : { data: [] as any[] };
+    const vendorMap = new Map<string, string>(((vendorRows ?? []) as any[]).map((v) => [v.id, v.business_name ?? 'Partner']));
+
     const profileMap = new Map<string, string | null>(
       (profiles ?? []).map((p: any) => [p.id, p.full_name ?? null]),
     );
@@ -108,6 +116,9 @@ export async function GET(request: NextRequest) {
       user_id: o.user_id,
       user_name: profileMap.get(o.user_id) ?? null,
       user_email: authMap.get(o.user_id) ?? null,
+      partner_name: o.vendor_id
+        ? (o.order_type === 'echop' ? (o.metadata?.store_name as string | undefined) : undefined) ?? vendorMap.get(o.vendor_id) ?? null
+        : null,
       created_at: o.created_at,
       status_updated_at: o.status_updated_at,
       is_subscription: isSubscriptionOrder(o.metadata),

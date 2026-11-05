@@ -128,7 +128,7 @@ export async function GET() {
             message: n === 1
               ? 'A restaurant uploaded a meal video. Customers will see it once you approve it.'
               : `${n} meal videos from restaurants are waiting for your approval.`,
-            href: '/admin/thrud-videos',
+            href: '/admin/product-reviews?tab=videos',
             cta: 'Review videos',
           });
         }

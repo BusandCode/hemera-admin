@@ -19,7 +19,7 @@ export async function GET(
     const { data: order, error } = await db
       .from('orders')
       .select(
-        'id, user_id, order_type, status, total_kobo, metadata, created_at, status_updated_at',
+        'id, user_id, order_type, status, total_kobo, metadata, created_at, status_updated_at, vendor_id, accepted_at',
       )
       .eq('id', id)
       .maybeSingle();
@@ -30,10 +30,18 @@ export async function GET(
       return NextResponse.json({ error: "You don't have permission for this order." }, { status: 403 });
     }
 
-    const [profileResult, authUserResult] = await Promise.all([
+    const [profileResult, authUserResult, partnerResult, storeResult] = await Promise.all([
       db.from('profiles').select('full_name').eq('id', order.user_id).maybeSingle(),
       db.auth.admin.getUserById(order.user_id),
+      // The partner that took the order (E-Wash: the laundry that accepted it; E-Chop: the restaurant).
+      (order as any).vendor_id
+        ? db.from('vendors').select('*').eq('id', (order as any).vendor_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      (order as any).vendor_id
+        ? db.from('stores').select('name').eq('vendor_id', (order as any).vendor_id).is('deleted_at', null).limit(1).maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
+    const pv: any = (partnerResult as any)?.data ?? null;
 
     // Address / email live in order_contacts (private to the customer); add them back for admin.
     const metadata = {
@@ -55,6 +63,15 @@ export async function GET(
         user_email: (authUserResult as any)?.data?.user?.email ?? null,
         created_at: order.created_at,
         status_updated_at: order.status_updated_at,
+        partner: pv
+          ? {
+              id: pv.id,
+              name: (order.order_type === 'echop' ? (metadata.store_name as string | undefined) ?? (storeResult as any)?.data?.name : null) ?? pv.business_name ?? 'Partner',
+              phone: pv.phone ?? null,
+              kind: order.order_type === 'ewash' ? 'ewash' : 'echop',
+              accepted_at: (order as any).accepted_at ?? null,
+            }
+          : null,
         is_subscription: isSubscriptionOrder(metadata),
         metadata,
         lines: rawLines.map((l: any) => ({

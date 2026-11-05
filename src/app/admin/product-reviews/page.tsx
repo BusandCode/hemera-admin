@@ -2,8 +2,10 @@
 
 // Products partners added or changed. Customers only see a product after it is approved here.
 // Reject = the partner sees your reason, fixes the product and saves it to send it again.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { VideoCard } from '@/components/admin/thrud-video-card';
+import { useVideos } from '@/lib/queries/videos';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CheckCircle2, RefreshCw, XCircle, ImageOff } from 'lucide-react';
@@ -30,10 +32,10 @@ type Row = {
 };
 type Data = { rows: Row[]; pending: number };
 
+// Only what is waiting for review. Approved food is in Food; all Thrud videos + stats are on Thrud Videos.
 const TABS = [
-  { key: 'pending', label: 'Waiting for review' },
-  { key: 'approved', label: 'Approved' },
-  { key: 'rejected', label: 'Rejected' },
+  { key: 'food', label: 'Food' },
+  { key: 'videos', label: 'Thrud videos' },
 ] as const;
 
 const naira = (k: number) => `₦${(Number(k ?? 0) / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
@@ -42,15 +44,21 @@ const when = (iso: string | null) =>
 
 export default function ProductReviewsPage() {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('pending');
+  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('food');
+  // ?tab=videos (from the "videos to review" alert)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'videos') setTab('videos');
+  }, []);
+  const videos = useVideos({ status: 'pending', search: '' });
+  const videoCount = videos.data?.counts?.pending ?? 0;
   const [busy, setBusy] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState('');
 
   const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: ['product-reviews', tab],
+    queryKey: ['product-reviews', 'pending'],
     queryFn: async () => {
-      const res = await fetch(`/api/admin/product-reviews?status=${tab}`, { credentials: 'same-origin' });
+      const res = await fetch(`/api/admin/product-reviews?status=pending`, { credentials: 'same-origin' });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error((body as any)?.error ?? `Request failed (${res.status})`);
       return body as Data;
@@ -99,15 +107,16 @@ export default function ProductReviewsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-neutral-900">Food Requests</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            Food partners added or changed. Customers only see it after you approve it. Approved food moves to Food.
+            Everything waiting for your review: food partners added or changed (with its photos), and Thrud videos.
+            Customers only see them after you approve. Approved food moves to Food.
           </p>
         </div>
         <button
           type="button"
-          onClick={() => refetch()}
+          onClick={() => { void refetch(); void videos.refetch(); }}
           className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-700 hover:border-neutral-300"
         >
-          <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-4 w-4 ${isFetching || videos.isFetching ? 'animate-spin' : ''}`} />
           Refresh
         </button>
       </div>
@@ -123,22 +132,39 @@ export default function ProductReviewsPage() {
             }`}
           >
             {x.label}
-            {x.key === 'pending' && (data?.pending ?? 0) > 0 ? (
-              <span className="ml-2 rounded-full bg-[#E23A2E] px-1.5 py-0.5 text-[10px] font-semibold text-white">{data?.pending}</span>
+            {(x.key === 'food' ? data?.pending ?? 0 : videoCount) > 0 ? (
+              <span className="ml-2 rounded-full bg-[#E23A2E] px-1.5 py-0.5 text-[10px] font-semibold text-white">{x.key === 'food' ? data?.pending : videoCount}</span>
             ) : null}
           </button>
         ))}
       </div>
 
-      {error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{(error as Error).message}</div>}
-      {isLoading && <p className="text-sm text-neutral-500">Loading…</p>}
-      {!isLoading && !error && rows.length === 0 && (
-        <div className="rounded-xl border border-neutral-200 bg-white px-4 py-12 text-center text-sm text-neutral-500">
-          {tab === 'pending' ? 'Nothing waiting. New food from partners shows up here.' : 'Nothing here yet.'}
+      {tab === 'videos' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-500">
+            <span>Meal videos from restaurants. Customers see a video on Thrud only after you approve it.</span>
+            <Link href="/admin/thrud-videos" className="font-medium text-[#E23A2E] hover:underline">All Thrud videos & stats →</Link>
+          </div>
+          {videos.error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{(videos.error as Error).message}</div>}
+          {videos.isLoading && <p className="text-sm text-neutral-500">Loading…</p>}
+          {!videos.isLoading && !videos.error && (videos.data?.rows ?? []).length === 0 && (
+            <div className="rounded-xl border border-neutral-200 bg-white px-4 py-12 text-center text-sm text-neutral-500">No videos waiting for review.</div>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {(videos.data?.rows ?? []).map((v) => <VideoCard key={v.id} video={v} />)}
+          </div>
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {tab === 'food' && error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{(error as Error).message}</div>}
+      {tab === 'food' && isLoading && <p className="text-sm text-neutral-500">Loading…</p>}
+      {tab === 'food' && !isLoading && !error && rows.length === 0 && (
+        <div className="rounded-xl border border-neutral-200 bg-white px-4 py-12 text-center text-sm text-neutral-500">
+          Nothing waiting. New food from partners shows up here.
+        </div>
+      )}
+
+      {tab === 'food' && <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {rows.map((r) => (
           <div key={r.id} className="flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white">
             {r.image_url ? (
@@ -235,7 +261,7 @@ export default function ProductReviewsPage() {
             </div>
           </div>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

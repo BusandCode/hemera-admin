@@ -113,7 +113,7 @@ export default function OrdersPage() {
             <tr className="border-b border-neutral-200 bg-neutral-50 text-left text-xs font-medium uppercase tracking-wider text-neutral-500">
               <th className="px-4 py-3">Order</th>
               <th className="px-4 py-3">Customer</th>
-              <th className="px-4 py-3">Type</th>
+              <th className="px-4 py-3">Type · Partner</th>
               <th className="px-4 py-3 text-right">Amount</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Placed</th>
@@ -160,6 +160,9 @@ export default function OrdersPage() {
                 </td>
                 <td className="px-4 py-3 text-neutral-700">
                   {orderTypeLabel(o.order_type)}
+                  <div className="text-xs text-neutral-500">
+                    {(o as any).partner_name ?? (o.order_type === 'ewash' ? 'No laundry yet' : '')}
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-right font-medium text-neutral-900">
                   {formatNaira(o.total_kobo)}
