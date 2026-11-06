@@ -110,6 +110,12 @@ const EXTRA_PRICING_GROUPS = [
       { key: 'echop_ready_milestone_percent', label: 'First "ready" update when this % of restaurants are ready', unit: 'percent' },
     ],
   },
+  {
+    title: 'Our Products (₦ per order)',
+    keys: [
+      { key: 'shop_delivery_fee', label: 'Delivery fee', unit: 'naira' },
+    ],
+  },
 ];
 const KNOWN_PRICING_KEYS = new Set(
   PRICING_GROUPS.flatMap((g) => g.keys.map((k) => (k as { key: string }).key)),

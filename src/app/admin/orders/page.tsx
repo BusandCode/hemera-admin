@@ -15,6 +15,7 @@ import {
 import { formatNaira, formatDate } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { AutoRefresh } from '@/components/admin/auto-refresh';
 
 const PAGE_SIZE = 25;
 
@@ -48,6 +49,7 @@ export default function OrdersPage() {
 
   return (
     <div className="space-y-6">
+      <AutoRefresh match={['order', 'checkout']} />
       <div className="flex items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-neutral-900">Orders</h1>

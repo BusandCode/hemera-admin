@@ -17,6 +17,7 @@ import { formatNaira, formatDateTime } from '@/lib/utils';
 import { CheckoutSplit } from '@/components/admin/checkout-split';
 import { stepsFor, stepLabel } from '@/lib/orders/admin-steps';
 import { Button } from '@/components/ui/button';
+import { AutoRefresh } from '@/components/admin/auto-refresh';
 
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -56,6 +57,7 @@ export default function OrderDetailPage() {
 
   return (
     <div className="space-y-6">
+      <AutoRefresh match={['order', 'checkout']} />
       <Link
         href="/admin/orders"
         className="inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-neutral-900"
