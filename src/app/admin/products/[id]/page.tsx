@@ -8,6 +8,7 @@ import { useProductDetail } from '@/lib/queries/products';
 import { ProductForm } from '@/components/admin/product-form';
 import { formatNaira } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { FoodVideos } from '@/components/admin/food-videos';
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
@@ -91,6 +92,8 @@ export default function ProductDetailPage() {
           )}
         </div>
       )}
+
+      <FoodVideos productId={product.id} />
     </div>
   );
 }

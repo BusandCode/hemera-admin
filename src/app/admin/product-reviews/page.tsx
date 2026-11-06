@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { VideoCard } from '@/components/admin/thrud-video-card';
 import { useVideos } from '@/lib/queries/videos';
+import { FoodVideoPlayer, useFoodVideoMap } from '@/components/admin/food-videos';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CheckCircle2, RefreshCw, XCircle, ImageOff } from 'lucide-react';
@@ -43,6 +44,7 @@ const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 
 export default function ProductReviewsPage() {
+  const videoMap = useFoodVideoMap();
   const qc = useQueryClient();
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('food');
   // ?tab=videos (from the "videos to review" alert)
@@ -167,7 +169,9 @@ export default function ProductReviewsPage() {
       {tab === 'food' && <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {rows.map((r) => (
           <div key={r.id} className="flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white">
-            {r.image_url ? (
+            {videoMap.get(r.id)?.length ? (
+              <FoodVideoPlayer videos={videoMap.get(r.id)} poster={r.image_url} />
+            ) : r.image_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={r.image_url} alt="" className="h-44 w-full object-cover" />
             ) : (

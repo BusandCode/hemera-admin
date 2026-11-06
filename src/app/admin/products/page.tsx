@@ -10,6 +10,7 @@ import { formatNaira } from '@/lib/utils';
 import { FOOD_CATEGORIES } from '@/lib/admin/food-categories';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { FoodVideoTag, useFoodVideoMap } from '@/components/admin/food-videos';
 
 const PAGE_SIZE = 25;
 const AVAIL_TABS = ['all', 'available', 'unavailable'] as const;
@@ -21,6 +22,7 @@ export default function ProductsPage() {
   const [availability, setAvailability] = useState<AvailKey>('all');
   const [category, setCategory] = useState('');
 
+  const videoMap = useFoodVideoMap();
   const { data, isLoading, error } = useProductsList({
     page,
     pageSize: PAGE_SIZE,
@@ -177,6 +179,7 @@ export default function ProductsPage() {
                       >
                         {p.name}
                       </Link>
+                      <div><FoodVideoTag videos={videoMap.get(p.id)} /></div>
                     </div>
                   </div>
                 </td>

@@ -116,6 +116,12 @@ const EXTRA_PRICING_GROUPS = [
       { key: 'shop_delivery_fee', label: 'Delivery fee', unit: 'naira' },
     ],
   },
+  {
+    title: 'E-Chop "Popular" tag',
+    keys: [
+      { key: 'echop_popular_min_sold', label: 'A meal shows "Popular" after this many sold in the last 30 days', unit: '' },
+    ],
+  },
 ];
 const KNOWN_PRICING_KEYS = new Set(
   PRICING_GROUPS.flatMap((g) => g.keys.map((k) => (k as { key: string }).key)),
