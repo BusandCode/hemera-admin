@@ -31,6 +31,7 @@ import {
   PiggyBank,
   Banknote,
   ClipboardCheck,
+  TrendingUp,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NavProgress } from '@/components/admin/nav-progress';
@@ -71,6 +72,7 @@ const NAV: NavItem[] = [
   { label: 'E-Chop Partners', href: '/admin/partners/echop', icon: UtensilsCrossed, perm: ['echop.partners.view'] },
   { label: 'Food', href: '/admin/products', icon: Package, perm: ['echop.products.view'] },
   { label: 'Food Requests', href: '/admin/product-reviews', icon: ClipboardCheck, perm: ['echop.product_requests.view', 'echop.videos.view'] },
+  { label: 'Hemera Trend', href: '/admin/trends', icon: TrendingUp, perm: ['echop.orders.view', 'echop.products.view', 'echop.videos.view'] },
   { label: 'Our Products', href: '/admin/shop-products', icon: Store, perm: ['shop.products.view'] },
   { label: 'Our Products Orders', href: '/admin/shop-orders', icon: PackageCheck, perm: ['shop.orders.view'] },
   { label: 'Support Chat', href: '/admin/support', icon: MessageSquare, perm: ['support.chat.view'] },
